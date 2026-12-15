@@ -5,166 +5,116 @@
 
 <!-- Plugin description -->
 
-**Xidl Language** 为 [IntelliJ 系列 IDE](https://www.jetbrains.com/idea/)（含 GoLand、IDEA 等）提供 `.xidl` 接口描述语言的完整支持。
+**Xidl Language** provides full IDE support for `.xidl` interface definition files across JetBrains IDEs (including GoLand and IntelliJ IDEA).
+
+为 GoLand、IntelliJ IDEA 等 JetBrains IDE 提供 `.xidl` 接口描述语言的完整开发支持。
 
 核心能力：
 
-- **语法高亮与代码格式化**：完整对齐 `stage` 词法/语法，提供 `Xidl Default` 配色、折叠、括号/反引号匹配，以及与 VSCode `xidl-lsp` 逐字节一致的代码格式化
-- **Stage 实时语义检查 & Quick Fix**：覆盖默认值、`map`、响应头、枚举、`@table`/`@column`、`@template`、`def`、`version`、`cmd`、`include` 循环引用检测，以及严格模式与未使用 schema Inspection 与一键修复
-- **XIDL ↔ Go 双向导航 & 全局符号搜索**：支持 `@name`、`func`/`xapi`、`schema`、`middleware`、`cmd`、`interceptors` 到多目标 Go 代码的跳转，GoLand 中支持 Go → XIDL 与 `@x-hookable` 反向跳转；支持 `Cmd+Opt+O` 全局搜索 schema / 路由 / `@name` / `@summary`
-- **上下文感知智能补全 & Live Templates**：按语境筛选注解与注解字符串值（`@format`/`@column`/`@table`/`@template`/Content-Type/状态码等），内置 14 个标准 Live Templates
-- **`stage` CLI 工具链集成**：IDE 内一键运行 `stage check/gen/genmodule/gensingle/gendao/gensdk/gencomm/i18n extract`、`stage play` 实时 OpenAPI YAML 预览，以及控制台 `.xidl:line:col` 报错点击跳转
-- **Structure View / Breadcrumbs / 悬浮文档**：文件大纲、面包屑导航与 `Ctrl+Q` Schema 定义快速预览
+- **编辑与格式化**：语法高亮、默认配色方案、代码折叠、括号/引号匹配，以及与 VSCode 插件风格一致的一键格式化
+- **实时检查与一键修复**：在编辑时及时发现语法、类型、注解及引用错误，并提供常用规范提示与快捷修复
+- **双向跳转与全局搜索**：支持数据结构、注解、`include` 跨文件跳转与重命名，支持 XIDL 与 Go 实现代码双向跳转，支持全局搜索接口与数据结构
+- **智能补全与代码模板**：按当前位置提示常用关键字、注解、注解参数、类型与 HTTP 状态码，内置常用代码片段模板
+- **`stage` 工具集成**：IDE 内一键执行校验、代码生成与 OpenAPI 文档预览，控制台报错可直接点击跳转至对应源码行
+- **结构大纲与快速预览**：提供文件结构视图、顶部面包屑导航与鼠标悬浮文档预览
+
 <!-- Plugin description end -->
 
 ## 功能特性
 
-### 编辑器基础
+### 编辑体验
 
-- **语法高亮** — 关键字、类型、注解、字符串等完整着色
-- **代码补全** — 关键字、函数、模板智能补全
-- **语义标注** — 实时错误与警告提示
-- **代码折叠** — 折叠 `schema` / `endpoint` 代码块；配合 IDE 的 *Sticky Lines* 可在滚动时顶置当前 scope 头
-- **括号匹配** — 自动高亮匹配括号 / 引号
-- **注释支持** — 行注释 (`//`) 与块注释 (`/* */`)
-- **代码格式化** — 缩进、空格、`{}` 换行、`;` 后换行
-- **配色方案** — 内置 `Xidl Default` 配色，可在 `Settings → Editor → Color Scheme → Xidl` 调整
+- **语法高亮与配色** — 关键字、类型、注解、字符串与注释完整着色，可在 `Settings → Editor → Color Scheme → Xidl` 自定义
+- **代码格式化** — 一键规范缩进、空行与标点空格，与 VSCode 插件保持统一风格
+- **折叠与匹配** — 支持代码块与注释区域折叠，自动配对括号与引号（含反引号）
+- **文件图标** — 提供适配浅色与深色主题的 `.xidl` 文件图标
 
-### 导航与引用
+### 实时检查与一键修复
 
-- **跨文件类型引用** — `field: SchemaX` 中 `Ctrl/Cmd+Click` 跳转到 schema 定义
-- **`@allof / @anyof / @oneof` 引用** — 注解里的字符串也可跳转到对应 schema
-- **`@name` → Go 实现** — `@name "xxx"` 注解 `Ctrl/Cmd+Click` 或点击行号栏 ▶ 图标，跳转到 `modules/impl/http/xxx.go`
-- **`include` 路径跳转** — `include { "a/b.xidl" }` 每一级路径段都可独立跳转
-- **Find Usages** — 跨文件查找 schema / 类型引用
+- **错误实时提示** — 即时标出未定义类型、重复定义、非法字段默认值、无效注解格式、缺失或循环 `include` 等问题
+- **规范检查** — 可在 `Settings → Editor → Inspections → Xidl` 中灵活开关严格模式与未使用定义提示
+- **一键修复** — 支持快捷生成缺失数据结构、补充可选标记、修正版本号、补齐长度限制等操作
+
+### 导航、重构与搜索
+
+- **跨文件跳转与重命名** — 支持数据结构、注解引用、`include` 路径的 `Ctrl/Cmd+Click` 跳转、查找用法（Find Usages）与联动重命名
+- **XIDL ↔ Go 双向跳转** — 通过行号栏图标或快捷键在 XIDL 声明与对应 Go 实现代码之间互相跳转
+- **全局符号搜索** — 使用 `Cmd+Opt+O`（Windows/Linux 为 `Ctrl+Alt+Shift+N`）快速搜索全项目的数据结构、函数、接口名、URL 路径与摘要
+
+### 智能补全与模板
+
+- **上下文补全** — 自动根据所处位置筛选合适的注解与关键字，并补全常用注解参数值、HTTP Content-Type 与状态码
+- **代码模板（Live Templates）** — 内置常用 `schema`、枚举、接口、函数与命令片段，支持 Tab 快速填写
+
+### `stage` 工具集成
+
+- **右键 / Tools 菜单一键运行** — 支持校验、代码生成、文案提取及 OpenAPI YAML 实时预览
+- **报错直达源码** — 控制台输出的 `.xidl` 报错行号自动转为可点击链接
+- **灵活配置** — 可在 `Settings → Tools → Xidl Stage` 指定 `stage` 路径与附加参数（默认自动探测）
 
 ### 代码可视化
 
-- **Structure View** — `Cmd/Alt+7` 打开文件大纲，列出 schema / operation / func；operation 以 `METHOD @summary /path [@name]` 高信息密度展示
-- **Breadcrumbs** — 编辑器顶部显示 `endpoints > GET /api/v1/xxx > ? query` 当前上下文路径
-- **悬浮文档 / Ctrl+Q** — 停在 schema 引用上即见完整定义（字段、类型、`@desc` 说明、前置 `//` 注释），无需跳转
+- **文件大纲（Structure View）** — `Cmd/Alt+7` 快速浏览当前文件的接口、函数与数据结构
+- **面包屑导航（Breadcrumbs）** — 编辑器顶部实时展示当前所在接口与参数块
+- **悬浮文档** — 鼠标停留在类型引用上即可查看完整定义与注释
 
 ## 语法示例
 
 ```xidl
-schema innerUser {
-  age: int64
+schema User {
+  @desc "用户 ID"
+  id: int64
+  @desc "用户名"
+  name?: string[1, 64]
 }
 
-// region
-schema response_type {
-  @desc "字段描述"
-  field_name?: string
-  inner: innerUser
+endpoints {
+  @summary "获取用户信息"
+  @name "v1_get_user"
+  @tags { "user" }
+  get /api/v1/users/{id: int64}
+    ? {
+      verbose?: bool = false
+    }
+    200 User
+  ;
 }
-// endregion
-
-@summary "接口概要"
-@desc "接口描述"
-@name "接口名称"
-@tags {"标签1", "标签2"}
-@middlewares {"validate-identity", "validate-enhancer"}
-get /path/{@xtype "int64" param_name:string}/path2
-  ? {
-    offset: int64[0,]
-    limit:  int64[1,1000]
-  }
-  200 response_type
-;
 ```
-
-更多示例见 [`samples/demo.xidl`](samples/demo.xidl)。
 
 ## 兼容性
 
-| 项目 | 版本 |
+| 项目 | 要求 |
 |:---|:---|
-| IntelliJ 平台 | `2022.3+` (build `223+`) |
-| 支持的 IDE | IntelliJ IDEA、GoLand、PyCharm、WebStorm 等所有基于 IntelliJ Platform 的 IDE |
+| IntelliJ 平台 | `2022.3+`（build `223+`，无版本上限） |
+| 支持的 IDE | GoLand、IntelliJ IDEA 等所有基于 IntelliJ Platform 的 IDE |
 | JDK | 17+ |
 
 ## 安装
 
-### 从 IDE 插件市场安装（推荐）
+### 从插件商店安装（推荐）
 
 1. 打开 IDE，进入 `Settings / Preferences → Plugins`
 2. 搜索 `Xidl Language`
-3. 点击 **Install**，重启 IDE
+3. 点击 **Install** 并重启 IDE
 
-### 本地安装
+### 本地离线安装
 
-1. 在 [Releases](https://github.com/Congroof/goland-xidl/releases) 页面下载最新 `.zip` 文件
+1. 在 [Releases](https://github.com/Congroof/goland-xidl/releases) 页面下载最新 `.zip` 安装包
 2. 进入 `Settings / Preferences → Plugins → ⚙️ → Install Plugin from Disk...`
-3. 选择下载的文件并重启 IDE
+3. 选择下载的 `.zip` 文件并重启 IDE
 
-## 开发构建
-
-### 环境要求
-
-- JDK 17+
-- IntelliJ IDEA（推荐）
-
-### 本地运行
+## 开发与构建
 
 ```bash
-# 启动带插件的 IDE 沙箱实例
+# 启动带插件的 IDE 沙箱
 ./gradlew runIde
-```
 
-### 构建插件包
+# 运行测试
+./gradlew test
 
-```bash
+# 构建插件安装包（产物位于 build/distributions/）
 ./gradlew buildPlugin
 ```
-
-构建产物位于 `build/distributions/` 目录。
-
-### 运行测试
-
-```bash
-./gradlew test
-```
-
-### 校验插件（可选，耗时较久）
-
-```bash
-./gradlew verifyPlugin
-```
-
-若出现 **PKIX / SSLHandshakeException**（企业代理或自定义 HTTPS 证书）：需把代理根证书导入 JDK 信任库，或为 Gradle 配置信任的 `trustStore`；仅在临时排查时可加 `./gradlew verifyPlugin --no-configuration-cache`。若报 **No IntelliJ Plugin Verifier executable**，多为无法从 Maven 下载 `verifier-cli`（同上网络/证书问题）；本项目已在 `gradle/libs.versions.toml` 中固定 `verifier-cli` 版本以减少解析失败。
-
-## 项目结构
-
-```text
-src/main/
-├── grammars/xidl.bnf              # Xidl 文法定义（Grammar-Kit）
-├── kotlin/.../language/
-│   ├── XidlLanguage.kt            # 语言定义
-│   ├── XidlFileType.kt            # 文件类型（.xidl）
-│   ├── XidlParserDefinition.kt    # 解析器入口
-│   ├── lexer/                     # 词法分析
-│   ├── psi/                       # PSI 语法树节点
-│   ├── highlighting/              # 语法高亮 & 配色设置
-│   ├── completion/                # 代码补全
-│   ├── annotator/                 # 语义标注
-│   ├── folding/                   # 代码折叠
-│   ├── formatting/                # 代码格式化
-│   ├── brace/                     # 括号匹配
-│   ├── commenter/                 # 注释
-│   ├── navigation/                # 导航
-│   └── reference/                 # 引用 & 查找用法
-├── gen/                           # Grammar-Kit 自动生成（勿手改）
-└── resources/
-    ├── META-INF/plugin.xml
-    └── colorSchemes/xidlDefault.xml
-```
-
-## 发布流程
-
-1. 更新 `gradle.properties` 中的 `pluginVersion`
-2. 在 `CHANGELOG.md` 的 `[Unreleased]` 小节补充变更
-3. 推送到 `main`，GitHub Actions 会自动构建并创建 **Release draft**
-4. 人工 review / publish draft → 触发 `Release` workflow，自动发布到 JetBrains Marketplace
 
 ## 许可证
 
