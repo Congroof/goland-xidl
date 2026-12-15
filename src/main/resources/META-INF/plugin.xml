@@ -8,6 +8,8 @@
          通过 README.md 与 CHANGELOG.md 自动注入（见 build.gradle.kts 的 pluginConfiguration 块）。 -->
 
     <depends>com.intellij.modules.platform</depends>
+    <!-- 在 GoLand 或安装了 Go 插件的 IDEA 中自动激活 Go -> XIDL 反向 Gutter 导航 -->
+    <depends optional="true" config-file="xidl-go.xml">org.jetbrains.plugins.go</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType name="Xidl" implementationClass="com.wps.cloud.xidl.language.XidlFileType" fieldName="INSTANCE"
@@ -35,6 +37,25 @@
             language="Xidl"
             implementationClass="com.wps.cloud.xidl.language.annotator.XidlAnnotator"/>
 
+        <!-- 可配置的阶段性/严格模式语义 Inspection 与一键 Quick Fix -->
+        <localInspection
+            language="Xidl"
+            shortName="XidlStrictMode"
+            displayName="XIDL strict mode &amp; standard endpoint checks"
+            groupName="Xidl"
+            enabledByDefault="true"
+            level="WEAK WARNING"
+            implementationClass="com.wps.cloud.xidl.language.inspection.XidlStrictModeInspection"/>
+
+        <localInspection
+            language="Xidl"
+            shortName="XidlUnusedSchema"
+            displayName="Unused XIDL schema"
+            groupName="Xidl"
+            enabledByDefault="true"
+            level="WEAK WARNING"
+            implementationClass="com.wps.cloud.xidl.language.inspection.XidlUnusedSchemaInspection"/>
+
         <lang.foldingBuilder
             language="Xidl"
             implementationClass="com.wps.cloud.xidl.language.folding.XidlFoldingBuilder"/>
@@ -48,11 +69,14 @@
         <breadcrumbsInfoProvider
             implementation="com.wps.cloud.xidl.language.breadcrumbs.XidlBreadcrumbsProvider"/>
 
-        <!-- Gutter 图标: `@name "xxx"` 左侧显示 "跳转到实现" 箭头, 指向
-             modules/impl/http/xxx.go, 与 XidlModuleImplReference 复用同一解析逻辑 -->
+        <!-- Gutter 图标: XIDL -> Go 多目标跳转（@name / func / xapi / schema / middleware / cmd / interceptors） -->
         <codeInsight.lineMarkerProvider
             language="Xidl"
             implementationClass="com.wps.cloud.xidl.language.marker.XidlLineMarkerProvider"/>
+
+        <!-- 全局符号搜索 (Cmd+Opt+O / Ctrl+Alt+Shift+N) -->
+        <gotoSymbolContributor
+            implementation="com.wps.cloud.xidl.language.navigation.XidlChooseByNameContributor"/>
 
         <!-- 悬浮文档 / Ctrl+Q: schema 引用处弹出定义内容 (字段+注解), 免跳转 -->
         <lang.documentationProvider
@@ -67,15 +91,14 @@
             forClass="com.wps.cloud.xidl.language.psi.XidlSchemaName"
             implementationClass="com.wps.cloud.xidl.language.navigation.XidlSchemaPresentationProvider"/>
 
+        <!-- 全文件格式化服务 (与 VSCode xidl-lsp/format.go 逐字节一致) -->
+        <formattingService
+            implementation="com.wps.cloud.xidl.language.formatting.XidlDocumentFormattingService"/>
 
-        <!-- 代码格式化 (缩进 / 空格 / { } 换行 / ; 后换行) -->
+        <!-- 代码格式化模型 (选区/片段格式化、粘贴缩进、回车自动缩进) -->
         <lang.formatter
             language="Xidl"
             implementationClass="com.wps.cloud.xidl.language.formatting.XidlFormattingModelBuilder"/>
-
-<!-- 已废弃: 改用 BNF 里 anno_string + XidlAnnoStringMixin 方案, 更可靠 -->
-<!--        <psi.referenceContributor language="Xidl"-->
-<!--                                  implementation="com.wps.cloud.xidl.language.reference.XidlReferenceContributor"/>-->
 
         <lang.findUsagesProvider language="Xidl"
                 implementationClass="com.wps.cloud.xidl.language.reference.XidlFindUsageProvider"/>
@@ -83,11 +106,74 @@
         <lang.quoteHandler language="Xidl"
                            implementationClass="com.wps.cloud.xidl.language.quote.XidlQuoteHandler"/>
 
+        <typedHandler implementation="com.wps.cloud.xidl.language.quote.XidlBacktickTypedHandler"/>
+
         <lang.elementManipulator forClass="com.wps.cloud.xidl.language.psi.impl.XidlTypeReferenceImpl"
                                  implementationClass="com.wps.cloud.xidl.language.reference.XidlTypeReferenceManipulator"/>
 
-        <additionalTextAttributes scheme="default" file="colorSchemes/xidlDefault.xml"/>
+        <lang.elementManipulator forClass="com.wps.cloud.xidl.language.psi.impl.XidlAnnoStringImpl"
+                                 implementationClass="com.wps.cloud.xidl.language.reference.XidlAnnoStringManipulator"/>
 
-<!--        <include.provider implementation="com.wps.cloud.xidl.language.include.XidlFileIncludeProvider"/>-->
+        <lang.elementManipulator forClass="com.wps.cloud.xidl.language.psi.impl.XidlTagRefImpl"
+                                 implementationClass="com.wps.cloud.xidl.language.reference.XidlTagRefManipulator"/>
+
+        <!-- 标准 IntelliJ Live Templates -->
+        <defaultLiveTemplates file="/liveTemplates/Xidl.xml"/>
+        <liveTemplateContext contextId="XIDL"
+                             implementation="com.wps.cloud.xidl.language.template.XidlTemplateContextType"/>
+
+        <!-- stage CLI 工具链集成：控制台报错跳转、全局配置与通知 -->
+        <consoleFilterProvider implementation="com.wps.cloud.xidl.language.stage.XidlConsoleFilterProvider"/>
+        <applicationService serviceImplementation="com.wps.cloud.xidl.language.stage.XidlStageSettings"/>
+        <applicationConfigurable
+            parentId="tools"
+            id="com.wps.cloud.xidl.stage.settings"
+            displayName="Xidl Stage"
+            instance="com.wps.cloud.xidl.language.stage.XidlStageSettingsConfigurable"/>
+        <notificationGroup id="Xidl Stage" displayType="BALLOON"/>
+
+        <additionalTextAttributes scheme="default" file="colorSchemes/xidlDefault.xml"/>
     </extensions>
+
+    <actions>
+        <group id="Xidl.StageMenu"
+               class="com.wps.cloud.xidl.language.stage.XidlStageActionGroup"
+               text="Xidl Stage"
+               description="Run stage CLI commands for XIDL"
+               popup="true">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+
+            <action id="Xidl.Stage.Check"
+                    class="com.wps.cloud.xidl.language.stage.XidlStageCheckAction"
+                    text="Stage Check (语法与语义校验)"/>
+            <action id="Xidl.Stage.PlayPreview"
+                    class="com.wps.cloud.xidl.language.stage.XidlStagePlayPreviewAction"
+                    text="Stage Play (预览 OpenAPI YAML)"/>
+            <separator/>
+            <action id="Xidl.Stage.Gen"
+                    class="com.wps.cloud.xidl.language.stage.XidlStageGenAction"
+                    text="Stage Gen (生成服务代码)"/>
+            <action id="Xidl.Stage.GenModule"
+                    class="com.wps.cloud.xidl.language.stage.XidlStageGenModuleAction"
+                    text="Stage GenModule (生成模块代码)"/>
+            <action id="Xidl.Stage.GenSingle"
+                    class="com.wps.cloud.xidl.language.stage.XidlStageGenSingleAction"
+                    text="Stage GenSingle (生成单服务代码)"/>
+            <action id="Xidl.Stage.GenDao"
+                    class="com.wps.cloud.xidl.language.stage.XidlStageGenDaoAction"
+                    text="Stage GenDao (生成 DAO 代码)"/>
+            <action id="Xidl.Stage.GenSdk"
+                    class="com.wps.cloud.xidl.language.stage.XidlStageGenSdkAction"
+                    text="Stage GenSDK (生成客户端 SDK)"/>
+            <action id="Xidl.Stage.GenComm"
+                    class="com.wps.cloud.xidl.language.stage.XidlStageGenCommAction"
+                    text="Stage GenComm (生成公共层代码)"/>
+            <separator/>
+            <action id="Xidl.Stage.I18nExtract"
+                    class="com.wps.cloud.xidl.language.stage.XidlStageI18nExtractAction"
+                    text="Stage i18n Extract (提取国际化文案)"/>
+        </group>
+    </actions>
 </idea-plugin>

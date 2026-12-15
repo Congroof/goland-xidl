@@ -1,69 +1,107 @@
 package com.wps.cloud.xidl.language.marker
 
-import com.intellij.codeInsight.daemon.LineMarkerInfo
-import com.intellij.codeInsight.daemon.LineMarkerProvider
+import com.intellij.codeInsight.daemon.RelatedItemLineMarkerInfo
+import com.intellij.codeInsight.daemon.RelatedItemLineMarkerProvider
 import com.intellij.codeInsight.navigation.NavigationGutterIconBuilder
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.editor.markup.GutterIconRenderer
-import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiWhiteSpace
+import com.wps.cloud.xidl.language.navigation.XidlGoCodeNavigator
+import com.wps.cloud.xidl.language.navigation.XidlPresentationUtil
 import com.wps.cloud.xidl.language.psi.XidlAnnoString
+import com.wps.cloud.xidl.language.psi.XidlCmdName
+import com.wps.cloud.xidl.language.psi.XidlCmdObject
+import com.wps.cloud.xidl.language.psi.XidlFuncDeclaration
+import com.wps.cloud.xidl.language.psi.XidlFuncName
+import com.wps.cloud.xidl.language.psi.XidlInterceptorItem
+import com.wps.cloud.xidl.language.psi.XidlMiddlewareName
+import com.wps.cloud.xidl.language.psi.XidlMiddlewareObject
+import com.wps.cloud.xidl.language.psi.XidlOperation
+import com.wps.cloud.xidl.language.psi.XidlSchemaName
 import com.wps.cloud.xidl.language.psi.XidlTypes
-import com.wps.cloud.xidl.language.reference.XidlModuleImplReference
+import com.wps.cloud.xidl.language.psi.impl.XidlPsiImplUtil
 
 /**
- * 在 `.xidl` 文件的行号栏 (gutter) 上, 给 `@name "xxx"` 注解的字符串行放一个
- * 绿色 "跳转到实现" 图标, 点击或悬停可打开对应的 `modules/impl/http/xxx.go`。
- *
- * 行为与现有的 Ctrl+Click 跳转 ([XidlModuleImplReference]) 完全对齐:
- *  - 用同一套 `PsiReference.resolve()` 语义, 所以三级降级策略自动生效;
- *  - 解析不到目标文件时不显示图标 (而非显示问号), 避免视觉噪音;
- *  - 图标只挂在 leaf token (STRING_LITERAL) 上, 满足 platform 对
- *    LineMarker 必须挂在最小元素上的性能要求。
+ * XIDL → Go 多目标 Gutter 图标导航提供者（后台慢通道执行，所有图标严格挂在 leaf token 上）：
+ *  - operation `@name "xxx"` → `modules/impl/http/`、`services/`、`endpoints/`、`httpdef/`、单测等 Go 文件
+ *  - `func` / `xapi` → `modules/impl/core/` 实现、`core_api.go`、`external/`、单测
+ *  - `schema` → `schemas/`、`dao/`、`db/` Go 文件
+ *  - `middleware` → `middlewares/<name>.go`
+ *  - `cmd` → `cmds/<name>_handler.go` / `cmds/<name>.go`
+ *  - `interceptors` → `interceptors/<name>_inter_impl.go` / `_inter_schema.go`
  */
-class XidlLineMarkerProvider : LineMarkerProvider {
+class XidlLineMarkerProvider : RelatedItemLineMarkerProvider() {
 
-    /**
-     * [LineMarkerProvider] 契约要求: 只在 leaf element 上返回 info, composite
-     * 节点上返回 null, 否则高版本 platform 会打 WARN 并在未来版本抛异常。
-     *
-     * 我们关心的信号是 `@name "xxx"` 里的字符串字面量 token, 它的父节点是
-     * composite [XidlAnnoString]; 通过判断 leaf 是不是 STRING_LITERAL 且父节点
-     * 是 XidlAnnoString 且挂有 [XidlModuleImplReference], 即可快速过滤。
-     */
-    override fun getLineMarkerInfo(element: PsiElement): LineMarkerInfo<*>? {
-        val node = element.node ?: return null
-        if (node.elementType != XidlTypes.STRING_LITERAL) return null
-        val annoString = element.parent as? XidlAnnoString ?: return null
+    override fun collectNavigationMarkers(
+        element: PsiElement,
+        result: MutableCollection<in RelatedItemLineMarkerInfo<*>>,
+    ) {
+        val elementType = element.node?.elementType ?: return
+        if (elementType != XidlTypes.STRING_LITERAL && elementType != XidlTypes.IDENTIFIER) return
 
-        // 仅当 XidlAnnoStringMixin 挂的是 XidlModuleImplReference (即 @name 场景)
-        // 才出图标, 避免给 @allof/@anyof 等别的字符串也挂上。
-        val ref = annoString.reference as? XidlModuleImplReference ?: return null
-        val target = ref.resolve() ?: return null
+        val currentFile = element.containingFile?.originalFile?.virtualFile
+            ?: element.containingFile?.virtualFile
+            ?: return
 
-        val annoName = findPrecedingAnnotationName(annoString) ?: return null
-
-        return NavigationGutterIconBuilder
-            .create(AllIcons.Gutter.ImplementedMethod)
-            .setTarget(target)
-            .setTooltipText("跳转到实现: ${target.containingFile?.virtualFile?.path ?: target.toString()}")
-            .setAlignment(GutterIconRenderer.Alignment.RIGHT)
-            .setPopupTitle("@$annoName 对应的实现")
-            .createLineMarkerInfo(element)
+        when (val parent = element.parent) {
+            is XidlAnnoString -> {
+                if (parent.parent !is XidlOperation) return
+                val prev = XidlPsiImplUtil.prevNonTriviaSibling(parent) ?: return
+                if (prev.node?.elementType != XidlTypes.SINGLE_PARAM_ANNOTATION || prev.text != "@name") return
+                val opName = XidlPsiImplUtil.unquote(parent.text)
+                val targets = XidlGoCodeNavigator.findOperationTargets(element.project, currentFile, opName)
+                addMarker(element, targets, "@name \"$opName\" 对应的 Go 文件", result)
+            }
+            is XidlFuncName -> {
+                val funcDecl = parent.parent as? XidlFuncDeclaration ?: return
+                val targets = XidlGoCodeNavigator.findFuncTargets(element.project, currentFile, funcDecl)
+                addMarker(element, targets, "${parent.name} 对应的 Go 实现与接口", result)
+            }
+            is XidlSchemaName -> {
+                val schemaName = parent.name.orEmpty()
+                if (schemaName.isBlank()) return
+                val targets = XidlGoCodeNavigator.findSchemaTargets(element.project, currentFile, schemaName)
+                addMarker(element, targets, "schema $schemaName 对应的 Go 代码", result)
+            }
+            is XidlMiddlewareName -> {
+                val mwObj = parent.parent as? XidlMiddlewareObject ?: return
+                val targets = XidlGoCodeNavigator.findMiddlewareTargets(element.project, currentFile, mwObj)
+                addMarker(element, targets, "middleware ${parent.name} 对应的 Go 实现", result)
+            }
+            is XidlCmdName -> {
+                val cmdObj = parent.parent as? XidlCmdObject ?: return
+                val targets = XidlGoCodeNavigator.findCmdTargets(element.project, currentFile, cmdObj)
+                addMarker(element, targets, "cmd ${parent.name} 对应的 Go 代码", result)
+            }
+            is XidlInterceptorItem -> {
+                val spec = XidlPsiImplUtil.unquote(parent.text)
+                val targets = XidlGoCodeNavigator.findInterceptorTargets(element.project, currentFile, spec)
+                addMarker(element, targets, "interceptor $spec 对应的 Go 实现", result)
+            }
+        }
     }
 
-    /**
-     * 取 [annoString] 前面最近的非空白 / 非注释兄弟节点, 当且仅当其 elementType 为
-     * [XidlTypes.SINGLE_PARAM_ANNOTATION] 时返回去掉前导 `@` 的注解名 (如 `name`)。
-     */
-    private fun findPrecedingAnnotationName(annoString: XidlAnnoString): String? {
-        var prev: PsiElement? = annoString.prevSibling
-        while (prev is PsiWhiteSpace || prev is PsiComment) {
-            prev = prev.prevSibling
+    private fun addMarker(
+        leaf: PsiElement,
+        targets: List<PsiElement>,
+        popupTitle: String,
+        result: MutableCollection<in RelatedItemLineMarkerInfo<*>>,
+    ) {
+        if (targets.isEmpty()) return
+        val tooltip = if (targets.size == 1) {
+            val vFile = targets[0].containingFile?.virtualFile
+            val path = if (vFile != null) XidlPresentationUtil.relativePath(leaf.project, vFile) else targets[0].toString()
+            "跳转到实现: $path"
+        } else {
+            "跳转到实现 (${targets.size} 个目标)"
         }
-        val n = prev?.node ?: return null
-        if (n.elementType != XidlTypes.SINGLE_PARAM_ANNOTATION) return null
-        return prev!!.text.trimStart('@')
+        val info = NavigationGutterIconBuilder
+            .create(AllIcons.Gutter.ImplementedMethod)
+            .setTargets(targets)
+            .setTooltipText(tooltip)
+            .setAlignment(GutterIconRenderer.Alignment.RIGHT)
+            .setPopupTitle(popupTitle)
+            .createLineMarkerInfo(leaf)
+        result.add(info)
     }
 }

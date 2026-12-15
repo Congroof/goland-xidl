@@ -11,10 +11,7 @@ public interface XidlHttpRequestBody extends PsiElement {
   XidlBlockMeta getBlockMeta();
 
   @Nullable
-  XidlTypeReference getTypeReference();
-
-  @Nullable
-  PsiElement getSimpleType();
+  XidlDataType getDataType();
 
   @Nullable
   PsiElement getStringLiteral();

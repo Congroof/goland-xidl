@@ -8,18 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface XidlHttpResponse extends PsiElement {
 
   @Nullable
-  XidlBlockMeta getBlockMeta();
-
-  @NotNull
-  List<XidlHttpHeader> getHttpHeaderList();
+  XidlHttpResponseHeader getHttpResponseHeader();
 
   @Nullable
-  XidlTypeReference getTypeReference();
-
-  @Nullable
-  PsiElement getSimpleType();
-
-  @Nullable
-  PsiElement getStringLiteral();
+  XidlHttpStatusAndResponseBody getHttpStatusAndResponseBody();
 
 }

@@ -11,25 +11,27 @@ class XidlTypeReferenceManipulator : AbstractElementManipulator<XidlTypeReferenc
     override fun handleContentChange(
         element: XidlTypeReferenceImpl,
         range: TextRange,
-        newContent: String
+        newContent: String,
     ): XidlTypeReferenceImpl {
         val oldText = element.text
-        val newText = oldText.substring(0, range.startOffset) + newContent + oldText.substring(range.endOffset)
+        val replaced = oldText.substring(0, range.startOffset) + newContent + oldText.substring(range.endOffset)
+        val logicalName = XidlPsiImplUtil.unquote(replaced)
 
-        val identifierRegex = Regex("^[a-zA-Z_][a-zA-Z0-9_]*$")
-        if (!identifierRegex.matches(newText)) {
-            throw IncorrectOperationException("Invalid Xidl type reference: $newText")
-        }
+        val replacement = XidlPsiImplUtil.createSchemaNameElement(element.project, logicalName)
+            ?: throw IncorrectOperationException("Invalid Xidl type reference: $logicalName")
 
-        val replacement = XidlPsiImplUtil.createSchemaNameIdentifier(element.project, newText)
-            ?: throw IncorrectOperationException("Failed to build replacement for: $newText")
-
-        val identifier = element.identifier
-        element.node.replaceChild(identifier.node, replacement.node)
+        val oldLeaf = element.identifier ?: element.stringLiteral ?: element.firstChild
+            ?: throw IncorrectOperationException("Empty type reference element")
+        element.node.replaceChild(oldLeaf.node, replacement.node)
         return element
     }
 
     override fun getRangeInElement(element: XidlTypeReferenceImpl): TextRange {
-        return TextRange(0, element.textLength)
+        val text = element.text
+        return if (XidlPsiImplUtil.isQuoted(text) && text.length >= 3) {
+            TextRange(1, text.length - 1)
+        } else {
+            TextRange(0, text.length)
+        }
     }
 }

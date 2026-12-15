@@ -35,14 +35,8 @@ public class XidlHttpRequestBodyImpl extends ASTWrapperPsiElement implements Xid
 
   @Override
   @Nullable
-  public XidlTypeReference getTypeReference() {
-    return findChildByClass(XidlTypeReference.class);
-  }
-
-  @Override
-  @Nullable
-  public PsiElement getSimpleType() {
-    return findChildByType(SIMPLE_TYPE);
+  public XidlDataType getDataType() {
+    return findChildByClass(XidlDataType.class);
   }
 
   @Override

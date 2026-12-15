@@ -1,0 +1,12 @@
+<html>
+<body>
+Reports XIDL definitions that violate <code>stage --strict</code> or standard mini endpoint conventions:
+<ul>
+  <li><code>string</code> fields without an upper length bound (and no <code>def { max_string_length }</code> in scope)</li>
+  <li><code>[]T</code> array fields without an upper item count bound (and no <code>def { max_array_size }</code> in scope)</li>
+  <li>Empty HTTP 2xx responses using a status code other than <code>204</code>, or <code>204</code> / <code>3xx</code> responses carrying a body</li>
+  <li>Standard endpoints (without <code>@nonstandard</code>) using HTTP methods other than <code>get</code>/<code>post</code> or non-standard URL paths</li>
+</ul>
+Provides quick fixes to add length/item limits or switch empty responses to <code>204</code>.
+</body>
+</html>

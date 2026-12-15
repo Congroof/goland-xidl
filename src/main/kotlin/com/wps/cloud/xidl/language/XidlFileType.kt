@@ -8,11 +8,13 @@ class XidlFileType private constructor() : LanguageFileType(XidlLanguage.INSTANC
     companion object {
         @JvmStatic
         val INSTANCE = XidlFileType()
+
+        // 与 VSCode 保持一致的矢量文件图标；IntelliJ 会按主题自动在 xidlFile.svg 与 xidlFile_dark.svg 间切换
+        private val FILE_ICON: Icon = IconLoader.getIcon("/icons/xidlFile.svg", XidlFileType::class.java)
     }
 
     override fun getName(): String = "Xidl"
     override fun getDescription(): String = "Xidl language file"
     override fun getDefaultExtension(): String = "xidl"
-    override fun getIcon(): Icon = IconLoader.getIcon("/icons/icon.png", XidlLanguage::class.java)
-
+    override fun getIcon(): Icon = FILE_ICON
 }

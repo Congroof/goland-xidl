@@ -5,21 +5,16 @@
 
 <!-- Plugin description -->
 
-**Xidl Language**为 [IntelliJ 系列 IDE](https://www.jetbrains.com/idea/)（含 GoLand、IDEA 等）提供 `.xidl` 接口描述语言的完整支持。
+**Xidl Language** 为 [IntelliJ 系列 IDE](https://www.jetbrains.com/idea/)（含 GoLand、IDEA 等）提供 `.xidl` 接口描述语言的完整支持。
 
 核心能力：
 
-- 语法高亮、代码折叠、括号匹配、注释、自动格式化
-- 关键字 / 函数 / 模板 智能补全
-- 实时语义标注（错误与警告提示）
-- 跨文件类型引用解析 与 Find Usages
-- **Structure View（文件大纲）** `Cmd/Alt+7`：schema / operation / func 一览，operation 以 `METHOD + @summary + /path + [@name]` 直观展示
-- **Breadcrumbs（面包屑导航）**：编辑器顶部实时显示 `endpoints > GET /api/v1/xxx > ? query` 当前上下文
-- **`@name` 一键跳转实现**：在 `@name "xxx"` 注解上 `Ctrl/Cmd+Click` 或点击行号栏图标，直达 `modules/impl/http/xxx.go`
-- **`@allof / @anyof / @oneof` schema 引用跳转**：跨文件定位 schema 定义
-- **`include` 路径跳转**：`include { "a/b.xidl" }` 中各级路径均可独立 `Ctrl+Click`
-- **Schema 悬浮文档 / Ctrl+Q 快速文档**：引用处鼠标悬浮即见 schema 定义 + 字段 + `@desc` 注释，免跳转
-- 自带 `Xidl Default` 配色方案
+- **语法高亮与代码格式化**：完整对齐 `stage` 词法/语法，提供 `Xidl Default` 配色、折叠、括号/反引号匹配，以及与 VSCode `xidl-lsp` 逐字节一致的代码格式化
+- **Stage 实时语义检查 & Quick Fix**：覆盖默认值、`map`、响应头、枚举、`@table`/`@column`、`@template`、`def`、`version`、`cmd`、`include` 循环引用检测，以及严格模式与未使用 schema Inspection 与一键修复
+- **XIDL ↔ Go 双向导航 & 全局符号搜索**：支持 `@name`、`func`/`xapi`、`schema`、`middleware`、`cmd`、`interceptors` 到多目标 Go 代码的跳转，GoLand 中支持 Go → XIDL 与 `@x-hookable` 反向跳转；支持 `Cmd+Opt+O` 全局搜索 schema / 路由 / `@name` / `@summary`
+- **上下文感知智能补全 & Live Templates**：按语境筛选注解与注解字符串值（`@format`/`@column`/`@table`/`@template`/Content-Type/状态码等），内置 14 个标准 Live Templates
+- **`stage` CLI 工具链集成**：IDE 内一键运行 `stage check/gen/genmodule/gensingle/gendao/gensdk/gencomm/i18n extract`、`stage play` 实时 OpenAPI YAML 预览，以及控制台 `.xidl:line:col` 报错点击跳转
+- **Structure View / Breadcrumbs / 悬浮文档**：文件大纲、面包屑导航与 `Ctrl+Q` Schema 定义快速预览
 <!-- Plugin description end -->
 
 ## 功能特性
@@ -84,7 +79,7 @@ get /path/{@xtype "int64" param_name:string}/path2
 
 | 项目 | 版本 |
 |:---|:---|
-| IntelliJ 平台 | `2020.3+` (build `203+`) |
+| IntelliJ 平台 | `2022.3+` (build `223+`) |
 | 支持的 IDE | IntelliJ IDEA、GoLand、PyCharm、WebStorm 等所有基于 IntelliJ Platform 的 IDE |
 | JDK | 17+ |
 

@@ -29,32 +29,14 @@ public class XidlHttpResponseImpl extends ASTWrapperPsiElement implements XidlHt
 
   @Override
   @Nullable
-  public XidlBlockMeta getBlockMeta() {
-    return findChildByClass(XidlBlockMeta.class);
-  }
-
-  @Override
-  @NotNull
-  public List<XidlHttpHeader> getHttpHeaderList() {
-    return PsiTreeUtil.getChildrenOfTypeAsList(this, XidlHttpHeader.class);
+  public XidlHttpResponseHeader getHttpResponseHeader() {
+    return findChildByClass(XidlHttpResponseHeader.class);
   }
 
   @Override
   @Nullable
-  public XidlTypeReference getTypeReference() {
-    return findChildByClass(XidlTypeReference.class);
-  }
-
-  @Override
-  @Nullable
-  public PsiElement getSimpleType() {
-    return findChildByType(SIMPLE_TYPE);
-  }
-
-  @Override
-  @Nullable
-  public PsiElement getStringLiteral() {
-    return findChildByType(STRING_LITERAL);
+  public XidlHttpStatusAndResponseBody getHttpStatusAndResponseBody() {
+    return findChildByClass(XidlHttpStatusAndResponseBody.class);
   }
 
 }

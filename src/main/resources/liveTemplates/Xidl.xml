@@ -1,0 +1,143 @@
+<templateSet group="Xidl">
+    <template name="xschema" value="@desc &quot;$DESC$&quot;&#10;schema $NAME$ {&#10;  @desc &quot;$FIELD_DESC$&quot;&#10;  $FIELD$: $TYPE$&#10;  $END$&#10;}" description="Define a XIDL schema" toReformat="true" toShortenFQNames="false">
+        <variable name="DESC" expression="" defaultValue="&quot;schema description&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;NewSchema&quot;" alwaysStopAt="true"/>
+        <variable name="FIELD_DESC" expression="" defaultValue="&quot;field description&quot;" alwaysStopAt="true"/>
+        <variable name="FIELD" expression="" defaultValue="&quot;id&quot;" alwaysStopAt="true"/>
+        <variable name="TYPE" expression="" defaultValue="&quot;int64&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xenum" value="@desc &quot;$DESC$&quot;&#10;schema $NAME$ {&#10;  $ITEM1$ = $VAL1$&#10;  $ITEM2$ = $VAL2$&#10;  $END$&#10;}" description="Define a XIDL enum schema" toReformat="true" toShortenFQNames="false">
+        <variable name="DESC" expression="" defaultValue="&quot;enum description&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;Status&quot;" alwaysStopAt="true"/>
+        <variable name="ITEM1" expression="" defaultValue="&quot;OK&quot;" alwaysStopAt="true"/>
+        <variable name="VAL1" expression="" defaultValue="&quot;0&quot;" alwaysStopAt="true"/>
+        <variable name="ITEM2" expression="" defaultValue="&quot;FAIL&quot;" alwaysStopAt="true"/>
+        <variable name="VAL2" expression="" defaultValue="&quot;1&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xtable" value="@table &quot;$TABLE$;ORM(TORM)&quot;&#10;@desc &quot;$DESC$&quot;&#10;schema $NAME$ {&#10;  @column &quot;PK;AI;BIGINT(20)&quot;&#10;  @desc &quot;主键 ID&quot;&#10;  id: int64&#10;&#10;  @column &quot;CT&quot;&#10;  @desc &quot;创建时间&quot;&#10;  ctime: int64&#10;&#10;  @column &quot;UT&quot;&#10;  @desc &quot;更新时间&quot;&#10;  mtime: int64&#10;  $END$&#10;}" description="Define a TORM DAO table schema with PK/CT/UT columns" toReformat="true" toShortenFQNames="false">
+        <variable name="TABLE" expression="" defaultValue="&quot;t_entity&quot;" alwaysStopAt="true"/>
+        <variable name="DESC" expression="" defaultValue="&quot;DAO entity&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;EntityDO&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xget" value="@summary &quot;$SUMMARY$&quot;&#10;@name &quot;$NAME$&quot;&#10;get $PATH$&#10;  ? {&#10;    @desc &quot;$PARAM_DESC$&quot;&#10;    $PARAM$?: $PARAM_TYPE$&#10;  }&#10;  200 $RESP$&#10;;$END$" description="Define a GET HTTP endpoint" toReformat="true" toShortenFQNames="false">
+        <variable name="SUMMARY" expression="" defaultValue="&quot;get resource&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;v1_get_resource&quot;" alwaysStopAt="true"/>
+        <variable name="PATH" expression="" defaultValue="&quot;/api/v1/resource&quot;" alwaysStopAt="true"/>
+        <variable name="PARAM_DESC" expression="" defaultValue="&quot;query param&quot;" alwaysStopAt="true"/>
+        <variable name="PARAM" expression="" defaultValue="&quot;id&quot;" alwaysStopAt="true"/>
+        <variable name="PARAM_TYPE" expression="" defaultValue="&quot;int64&quot;" alwaysStopAt="true"/>
+        <variable name="RESP" expression="" defaultValue="&quot;Response&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xpost" value="@summary &quot;$SUMMARY$&quot;&#10;@name &quot;$NAME$&quot;&#10;post $PATH$&#10;  . $REQ$&#10;  200 $RESP$&#10;;$END$" description="Define a POST HTTP endpoint" toReformat="true" toShortenFQNames="false">
+        <variable name="SUMMARY" expression="" defaultValue="&quot;create resource&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;v1_create_resource&quot;" alwaysStopAt="true"/>
+        <variable name="PATH" expression="" defaultValue="&quot;/api/v1/resource&quot;" alwaysStopAt="true"/>
+        <variable name="REQ" expression="" defaultValue="&quot;CreateRequest&quot;" alwaysStopAt="true"/>
+        <variable name="RESP" expression="" defaultValue="&quot;CreateResponse&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xput" value="@summary &quot;$SUMMARY$&quot;&#10;@name &quot;$NAME$&quot;&#10;put $PATH$&#10;  . $REQ$&#10;  200 $RESP$&#10;;$END$" description="Define a PUT HTTP endpoint" toReformat="true" toShortenFQNames="false">
+        <variable name="SUMMARY" expression="" defaultValue="&quot;update resource&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;v1_update_resource&quot;" alwaysStopAt="true"/>
+        <variable name="PATH" expression="" defaultValue="&quot;/api/v1/resource&quot;" alwaysStopAt="true"/>
+        <variable name="REQ" expression="" defaultValue="&quot;UpdateRequest&quot;" alwaysStopAt="true"/>
+        <variable name="RESP" expression="" defaultValue="&quot;UpdateResponse&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xdel" value="@summary &quot;$SUMMARY$&quot;&#10;@name &quot;$NAME$&quot;&#10;delete $PATH$&#10;  204&#10;;$END$" description="Define a DELETE HTTP endpoint with 204 No Content" toReformat="true" toShortenFQNames="false">
+        <variable name="SUMMARY" expression="" defaultValue="&quot;delete resource&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;v1_delete_resource&quot;" alwaysStopAt="true"/>
+        <variable name="PATH" expression="" defaultValue="&quot;/api/v1/resource/{id: int64}&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xredirect" value="@summary &quot;$SUMMARY$&quot;&#10;@name &quot;$NAME$&quot;&#10;get $PATH$&#10;  !! {&#10;    &quot;Location&quot;: string&#10;  }&#10;  302&#10;;$END$" description="Define a 302 redirect endpoint with Location response header" toReformat="true" toShortenFQNames="false">
+        <variable name="SUMMARY" expression="" defaultValue="&quot;redirect endpoint&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;v1_redirect&quot;" alwaysStopAt="true"/>
+        <variable name="PATH" expression="" defaultValue="&quot;/api/v1/redirect&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xendpoints" value="@tags { &quot;$TAG$&quot; }&#10;endpoints {&#10;  $END$&#10;}" description="Define an endpoints block" toReformat="true" toShortenFQNames="false">
+        <variable name="TAG" expression="" defaultValue="&quot;default&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xfunc" value="@desc &quot;$DESC$&quot;&#10;func $NAME$($PARAM$ $PTYPE$) ($RTYPE$)$END$" description="Define an internal module func (mapi)" toReformat="true" toShortenFQNames="false">
+        <variable name="DESC" expression="" defaultValue="&quot;function description&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;GetEntity&quot;" alwaysStopAt="true"/>
+        <variable name="PARAM" expression="" defaultValue="&quot;id&quot;" alwaysStopAt="true"/>
+        <variable name="PTYPE" expression="" defaultValue="&quot;int64&quot;" alwaysStopAt="true"/>
+        <variable name="RTYPE" expression="" defaultValue="&quot;*Entity&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xxapi" value="@desc &quot;$DESC$&quot;&#10;xapi $NAME$($PARAM$ $PTYPE$) ($RTYPE$)$END$" description="Define an external xapi function" toReformat="true" toShortenFQNames="false">
+        <variable name="DESC" expression="" defaultValue="&quot;external api description&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;ExportEntity&quot;" alwaysStopAt="true"/>
+        <variable name="PARAM" expression="" defaultValue="&quot;id&quot;" alwaysStopAt="true"/>
+        <variable name="PTYPE" expression="" defaultValue="&quot;int64&quot;" alwaysStopAt="true"/>
+        <variable name="RTYPE" expression="" defaultValue="&quot;*Entity&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xcmd" value="@use &quot;$USE$&quot;&#10;@short &quot;$SHORT$&quot;&#10;cmd $NAME$ {&#10;  @pflag&#10;  @desc &quot;$FLAG_DESC$&quot;&#10;  $FLAG$?: $FLAG_TYPE$ = $DEFAULT$&#10;  $END$&#10;}" description="Define a Cobra CLI cmd block" toReformat="true" toShortenFQNames="false">
+        <variable name="USE" expression="" defaultValue="&quot;serve&quot;" alwaysStopAt="true"/>
+        <variable name="SHORT" expression="" defaultValue="&quot;start service&quot;" alwaysStopAt="true"/>
+        <variable name="NAME" expression="" defaultValue="&quot;root&quot;" alwaysStopAt="true"/>
+        <variable name="FLAG_DESC" expression="" defaultValue="&quot;listen port&quot;" alwaysStopAt="true"/>
+        <variable name="FLAG" expression="" defaultValue="&quot;port&quot;" alwaysStopAt="true"/>
+        <variable name="FLAG_TYPE" expression="" defaultValue="&quot;int&quot;" alwaysStopAt="true"/>
+        <variable name="DEFAULT" expression="" defaultValue="&quot;8080&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xdef" value="def {&#10;  max_string_length = $MAX_STR$&#10;  max_array_size = $MAX_ARR$&#10;}$END$" description="Define global strict-mode def limits" toReformat="true" toShortenFQNames="false">
+        <variable name="MAX_STR" expression="" defaultValue="&quot;256&quot;" alwaysStopAt="true"/>
+        <variable name="MAX_ARR" expression="" defaultValue="&quot;100&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+
+    <template name="xinc" value="include {&#10;  &quot;$PATH$&quot;&#10;}$END$" description="Define an include block" toReformat="true" toShortenFQNames="false">
+        <variable name="PATH" expression="" defaultValue="&quot;common.xidl&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="XIDL" value="true"/>
+        </context>
+    </template>
+</templateSet>

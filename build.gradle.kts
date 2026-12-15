@@ -18,6 +18,10 @@ version = providers.gradleProperty("pluginVersion").get()
 // Set the JVM language level used to build the project.
 kotlin {
     jvmToolchain(17)
+    compilerOptions {
+        // 与 pluginSinceBuild = 223 (2022.3, 内置 Kotlin 1.7) 保持 stdlib 二进制兼容
+        apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_1_7)
+    }
 }
 
 sourceSets {

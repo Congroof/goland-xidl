@@ -7,7 +7,10 @@ import com.intellij.psi.PsiElement;
 
 public interface XidlTypeReference extends PsiElement {
 
-  @NotNull
+  @Nullable
   PsiElement getIdentifier();
+
+  @Nullable
+  PsiElement getStringLiteral();
 
 }

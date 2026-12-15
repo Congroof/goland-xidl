@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="xidlRibbonLight" x1="1" y1="12" x2="31" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#115E59"/>
+    </linearGradient>
+  </defs>
+  <!-- Document silhouette with folded corner -->
+  <path d="M6 2.5H19.5L26 9V28.25C26 29.2 25.2 30 24.25 30H7.75C6.8 30 6 29.2 6 28.25V2.5Z"
+        fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M19.5 2.5V9H26"
+        fill="#CCFBF1" stroke="#0F766E" stroke-width="1.4" stroke-linejoin="round"/>
+  <!-- Full-width XIDL ribbon -->
+  <rect x="1" y="12.5" width="30" height="13.5" rx="3" fill="url(#xidlRibbonLight)"/>
+  <!-- Crisp pixel-aligned geometric XIDL -->
+  <g stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- X -->
+    <path d="M4.2 15.2L9.2 23.3M9.2 15.2L4.2 23.3" stroke-width="2.2"/>
+    <!-- I -->
+    <path d="M12.7 15.2V23.3" stroke-width="2.2"/>
+    <!-- D -->
+    <path d="M16.4 15.2H18.5C20.4 15.2 21.4 16.7 21.4 19.25C21.4 21.8 20.4 23.3 18.5 23.3H16.4V15.2Z" stroke-width="2.15"/>
+    <!-- L -->
+    <path d="M24.6 15.2V23.3H27.7" stroke-width="2.2"/>
+  </g>
+</svg>

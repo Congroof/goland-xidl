@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- 在 GoLand / 安装了 Go 插件的 IDEA 中激活 Go -> XIDL 反向跳转 Gutter 图标 -->
+        <codeInsight.lineMarkerProvider
+            language="go"
+            implementationClass="com.wps.cloud.xidl.language.marker.XidlGoReverseLineMarkerProvider"/>
+    </extensions>
+</idea-plugin>

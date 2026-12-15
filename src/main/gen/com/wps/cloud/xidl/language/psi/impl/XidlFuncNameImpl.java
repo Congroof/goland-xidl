@@ -8,12 +8,11 @@ import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiElementVisitor;
 import com.intellij.psi.util.PsiTreeUtil;
 import static com.wps.cloud.xidl.language.psi.XidlTypes.*;
-import com.intellij.extapi.psi.ASTWrapperPsiElement;
 import com.wps.cloud.xidl.language.psi.*;
 
-public class XidlFuncNameImpl extends ASTWrapperPsiElement implements XidlFuncName {
+public class XidlFuncNameImpl extends XidlNamedElementImpl implements XidlFuncName {
 
-  public XidlFuncNameImpl(@NotNull ASTNode node) {
+  public XidlFuncNameImpl(ASTNode node) {
     super(node);
   }
 
@@ -28,9 +27,15 @@ public class XidlFuncNameImpl extends ASTWrapperPsiElement implements XidlFuncNa
   }
 
   @Override
-  @NotNull
+  @Nullable
   public PsiElement getIdentifier() {
-    return findNotNullChildByType(IDENTIFIER);
+    return findChildByType(IDENTIFIER);
+  }
+
+  @Override
+  @Nullable
+  public PsiElement getStringLiteral() {
+    return findChildByType(STRING_LITERAL);
   }
 
 }

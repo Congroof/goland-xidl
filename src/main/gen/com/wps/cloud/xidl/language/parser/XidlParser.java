@@ -36,8 +36,9 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // cmd_object | def_object | tag_object | (<<text_empty_block_object text_empty_object_key>>)
-  //                       | include_object | schema_object | endpoints_object | mdepends_object | common_object
+  // cmd_object | def_object | tag_object | middleware_object | version_object
+  //                       | (<<text_empty_block_object text_empty_object_key>>)
+  //                       | include_object | schema_object | endpoints_object | mdepends_object | interceptors_object | common_object
   static boolean all_object(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "all_object")) return false;
     boolean result_;
@@ -45,18 +46,21 @@ public class XidlParser implements PsiParser, LightPsiParser {
     result_ = cmd_object(builder_, level_ + 1);
     if (!result_) result_ = def_object(builder_, level_ + 1);
     if (!result_) result_ = tag_object(builder_, level_ + 1);
-    if (!result_) result_ = all_object_3(builder_, level_ + 1);
+    if (!result_) result_ = middleware_object(builder_, level_ + 1);
+    if (!result_) result_ = version_object(builder_, level_ + 1);
+    if (!result_) result_ = all_object_5(builder_, level_ + 1);
     if (!result_) result_ = include_object(builder_, level_ + 1);
     if (!result_) result_ = schema_object(builder_, level_ + 1);
     if (!result_) result_ = endpoints_object(builder_, level_ + 1);
     if (!result_) result_ = mdepends_object(builder_, level_ + 1);
+    if (!result_) result_ = interceptors_object(builder_, level_ + 1);
     if (!result_) result_ = common_object(builder_, level_ + 1);
     exit_section_(builder_, marker_, null, result_);
     return result_;
   }
 
   // <<text_empty_block_object text_empty_object_key>>
-  private static boolean all_object_3(PsiBuilder builder_, int level_) {
+  private static boolean all_object_5(PsiBuilder builder_, int level_) {
     return text_empty_block_object(builder_, level_ + 1, XidlParser::text_empty_object_key);
   }
 
@@ -91,29 +95,118 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // "{" <<param>> "}"
-  public static boolean block_meta(PsiBuilder builder_, int level_, Parser param) {
-    if (!recursion_guard_(builder_, level_, "block_meta")) return false;
-    if (!nextTokenIs(builder_, LBRACE)) return false;
+  // <<range_scope INTEGER_LITERAL>> data_type
+  public static boolean array_type(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "array_type")) return false;
+    if (!nextTokenIs(builder_, LBRACKET)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = consumeToken(builder_, LBRACE);
-    result_ = result_ && param.parse(builder_, level_);
-    result_ = result_ && consumeToken(builder_, RBRACE);
-    exit_section_(builder_, marker_, BLOCK_META, result_);
+    result_ = range_scope(builder_, level_ + 1, INTEGER_LITERAL_parser_);
+    result_ = result_ && data_type(builder_, level_ + 1);
+    exit_section_(builder_, marker_, ARRAY_TYPE, result_);
     return result_;
   }
 
   /* ********************************************************** */
-  // annotation* "cmd" text <<block_meta (key_type_list | cmd_object)* >>?
-  static boolean cmd_object(PsiBuilder builder_, int level_) {
+  // "{" <<param>> "}"
+  public static boolean block_meta(PsiBuilder builder_, int level_, Parser param) {
+    if (!recursion_guard_(builder_, level_, "block_meta")) return false;
+    if (!nextTokenIs(builder_, LBRACE)) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, BLOCK_META, null);
+    result_ = consumeToken(builder_, LBRACE);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && report_error_(builder_, param.parse(builder_, level_));
+    result_ = pinned_ && consumeToken(builder_, RBRACE) && result_;
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  /* ********************************************************** */
+  // ("<-" | "->") data_type
+  public static boolean chan_dir_type(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "chan_dir_type")) return false;
+    if (!nextTokenIs(builder_, "<chan dir type>", CHAN_RECV, CHAN_SEND)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, CHAN_DIR_TYPE, "<chan dir type>");
+    result_ = chan_dir_type_0(builder_, level_ + 1);
+    result_ = result_ && data_type(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
+  }
+
+  // "<-" | "->"
+  private static boolean chan_dir_type_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "chan_dir_type_0")) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, CHAN_RECV);
+    if (!result_) result_ = consumeToken(builder_, CHAN_SEND);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // CHAN data_type
+  public static boolean chan_type(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "chan_type")) return false;
+    if (!nextTokenIs(builder_, CHAN)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, CHAN);
+    result_ = result_ && data_type(builder_, level_ + 1);
+    exit_section_(builder_, marker_, CHAN_TYPE, result_);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // (cmd_object | key_type) ","?
+  static boolean cmd_body_item(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "cmd_body_item")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = cmd_body_item_0(builder_, level_ + 1);
+    result_ = result_ && cmd_body_item_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // cmd_object | key_type
+  private static boolean cmd_body_item_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "cmd_body_item_0")) return false;
+    boolean result_;
+    result_ = cmd_object(builder_, level_ + 1);
+    if (!result_) result_ = key_type(builder_, level_ + 1);
+    return result_;
+  }
+
+  // ","?
+  private static boolean cmd_body_item_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "cmd_body_item_1")) return false;
+    consumeToken(builder_, COMMA);
+    return true;
+  }
+
+  /* ********************************************************** */
+  // text
+  public static boolean cmd_name(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "cmd_name")) return false;
+    if (!nextTokenIs(builder_, "<cmd name>", IDENTIFIER, STRING_LITERAL)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, CMD_NAME, "<cmd name>");
+    result_ = text(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // annotation* "cmd" cmd_name <<block_meta cmd_body_item*>>?
+  public static boolean cmd_object(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "cmd_object")) return false;
     boolean result_, pinned_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, CMD_OBJECT, "<cmd object>");
     result_ = cmd_object_0(builder_, level_ + 1);
     result_ = result_ && consumeToken(builder_, "cmd");
     pinned_ = result_; // pin = 2
-    result_ = result_ && report_error_(builder_, text(builder_, level_ + 1));
+    result_ = result_ && report_error_(builder_, cmd_name(builder_, level_ + 1));
     result_ = pinned_ && cmd_object_3(builder_, level_ + 1) && result_;
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
     return result_ || pinned_;
@@ -130,31 +223,22 @@ public class XidlParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // <<block_meta (key_type_list | cmd_object)* >>?
+  // <<block_meta cmd_body_item*>>?
   private static boolean cmd_object_3(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "cmd_object_3")) return false;
     block_meta(builder_, level_ + 1, XidlParser::cmd_object_3_0_0);
     return true;
   }
 
-  // (key_type_list | cmd_object)*
+  // cmd_body_item*
   private static boolean cmd_object_3_0_0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "cmd_object_3_0_0")) return false;
     while (true) {
       int pos_ = current_position_(builder_);
-      if (!cmd_object_3_0_0_0(builder_, level_ + 1)) break;
+      if (!cmd_body_item(builder_, level_ + 1)) break;
       if (!empty_element_parsed_guard_(builder_, "cmd_object_3_0_0", pos_)) break;
     }
     return true;
-  }
-
-  // key_type_list | cmd_object
-  private static boolean cmd_object_3_0_0_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "cmd_object_3_0_0_0")) return false;
-    boolean result_;
-    result_ = key_type_list(builder_, level_ + 1);
-    if (!result_) result_ = cmd_object(builder_, level_ + 1);
-    return result_;
   }
 
   /* ********************************************************** */
@@ -218,7 +302,7 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // annotation* (!known_object_key KEYWORD) text? (key_value_list_block | key_type_list_block | string_List_block | operation_list_block  | mixed_block)?
+  // annotation* (!known_object_key KEYWORD) text? <<block_meta mixed_body_item*>>?
   static boolean common_object(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "common_object")) return false;
     boolean result_, pinned_;
@@ -271,23 +355,22 @@ public class XidlParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // (key_value_list_block | key_type_list_block | string_List_block | operation_list_block  | mixed_block)?
+  // <<block_meta mixed_body_item*>>?
   private static boolean common_object_3(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "common_object_3")) return false;
-    common_object_3_0(builder_, level_ + 1);
+    block_meta(builder_, level_ + 1, XidlParser::common_object_3_0_0);
     return true;
   }
 
-  // key_value_list_block | key_type_list_block | string_List_block | operation_list_block  | mixed_block
-  private static boolean common_object_3_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "common_object_3_0")) return false;
-    boolean result_;
-    result_ = key_value_list_block(builder_, level_ + 1);
-    if (!result_) result_ = key_type_list_block(builder_, level_ + 1);
-    if (!result_) result_ = string_List_block(builder_, level_ + 1);
-    if (!result_) result_ = operation_list_block(builder_, level_ + 1);
-    if (!result_) result_ = mixed_block(builder_, level_ + 1);
-    return result_;
+  // mixed_body_item*
+  private static boolean common_object_3_0_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "common_object_3_0_0")) return false;
+    while (true) {
+      int pos_ = current_position_(builder_);
+      if (!mixed_body_item(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "common_object_3_0_0", pos_)) break;
+    }
+    return true;
   }
 
   /* ********************************************************** */
@@ -355,156 +438,41 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // ("<-" | "->")? data_type_body
-  static boolean data_type(PsiBuilder builder_, int level_) {
+  // array_type | chan_dir_type | data_type0
+  public static boolean data_type(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "data_type")) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = data_type_0(builder_, level_ + 1);
-    result_ = result_ && data_type_body(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // ("<-" | "->")?
-  private static boolean data_type_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_0")) return false;
-    data_type_0_0(builder_, level_ + 1);
-    return true;
-  }
-
-  // "<-" | "->"
-  private static boolean data_type_0_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_0_0")) return false;
-    boolean result_;
-    result_ = consumeToken(builder_, CHAN_SEND);
-    if (!result_) result_ = consumeToken(builder_, CHAN_RECEIVE);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, DATA_TYPE, "<data type>");
+    result_ = array_type(builder_, level_ + 1);
+    if (!result_) result_ = chan_dir_type(builder_, level_ + 1);
+    if (!result_) result_ = data_type0(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
 
   /* ********************************************************** */
-  // SIMPLE_TYPE | type_reference
+  // pointer_type | map_type | chan_type | scalar_type | type_reference
   static boolean data_type0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "data_type0")) return false;
-    if (!nextTokenIs(builder_, "", IDENTIFIER, SIMPLE_TYPE)) return false;
     boolean result_;
-    result_ = consumeToken(builder_, SIMPLE_TYPE);
+    result_ = pointer_type(builder_, level_ + 1);
+    if (!result_) result_ = map_type(builder_, level_ + 1);
+    if (!result_) result_ = chan_type(builder_, level_ + 1);
+    if (!result_) result_ = scalar_type(builder_, level_ + 1);
     if (!result_) result_ = type_reference(builder_, level_ + 1);
     return result_;
   }
 
   /* ********************************************************** */
-  // (<<range_scope INTEGER_LITERAL>>? ("*"? data_type0) <<range_scope INTEGER_LITERAL>>?)
-  //   | (MAP ("<" data_type "," data_type ">")?)
-  //   | (CHAN data_type)
-  static boolean data_type_body(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_body")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = data_type_body_0(builder_, level_ + 1);
-    if (!result_) result_ = data_type_body_1(builder_, level_ + 1);
-    if (!result_) result_ = data_type_body_2(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // <<range_scope INTEGER_LITERAL>>? ("*"? data_type0) <<range_scope INTEGER_LITERAL>>?
-  private static boolean data_type_body_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_body_0")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = data_type_body_0_0(builder_, level_ + 1);
-    result_ = result_ && data_type_body_0_1(builder_, level_ + 1);
-    result_ = result_ && data_type_body_0_2(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // <<range_scope INTEGER_LITERAL>>?
-  private static boolean data_type_body_0_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_body_0_0")) return false;
-    range_scope(builder_, level_ + 1, INTEGER_LITERAL_parser_);
-    return true;
-  }
-
-  // "*"? data_type0
-  private static boolean data_type_body_0_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_body_0_1")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = data_type_body_0_1_0(builder_, level_ + 1);
-    result_ = result_ && data_type0(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // "*"?
-  private static boolean data_type_body_0_1_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_body_0_1_0")) return false;
-    consumeToken(builder_, MULTIPLY);
-    return true;
-  }
-
-  // <<range_scope INTEGER_LITERAL>>?
-  private static boolean data_type_body_0_2(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_body_0_2")) return false;
-    range_scope(builder_, level_ + 1, INTEGER_LITERAL_parser_);
-    return true;
-  }
-
-  // MAP ("<" data_type "," data_type ">")?
-  private static boolean data_type_body_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_body_1")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = consumeToken(builder_, MAP);
-    result_ = result_ && data_type_body_1_1(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // ("<" data_type "," data_type ">")?
-  private static boolean data_type_body_1_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_body_1_1")) return false;
-    data_type_body_1_1_0(builder_, level_ + 1);
-    return true;
-  }
-
-  // "<" data_type "," data_type ">"
-  private static boolean data_type_body_1_1_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_body_1_1_0")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = consumeToken(builder_, LANGLE);
-    result_ = result_ && data_type(builder_, level_ + 1);
-    result_ = result_ && consumeToken(builder_, COMMA);
-    result_ = result_ && data_type(builder_, level_ + 1);
-    result_ = result_ && consumeToken(builder_, RANGLE);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // CHAN data_type
-  private static boolean data_type_body_2(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "data_type_body_2")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = consumeToken(builder_, CHAN);
-    result_ = result_ && data_type(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  /* ********************************************************** */
-  // annotation* "def" key_value_list_block
-  static boolean def_object(PsiBuilder builder_, int level_) {
+  // annotation* "def" <<block_meta key_value_list?>>
+  public static boolean def_object(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "def_object")) return false;
     boolean result_, pinned_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, DEF_OBJECT, "<def object>");
     result_ = def_object_0(builder_, level_ + 1);
     result_ = result_ && consumeToken(builder_, "def");
     pinned_ = result_; // pin = 2
-    result_ = result_ && key_value_list_block(builder_, level_ + 1);
+    result_ = result_ && block_meta(builder_, level_ + 1, XidlParser::def_object_2_0);
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
     return result_ || pinned_;
   }
@@ -517,6 +485,13 @@ public class XidlParser implements PsiParser, LightPsiParser {
       if (!annotation(builder_, level_ + 1)) break;
       if (!empty_element_parsed_guard_(builder_, "def_object_0", pos_)) break;
     }
+    return true;
+  }
+
+  // key_value_list?
+  private static boolean def_object_2_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "def_object_2_0")) return false;
+    key_value_list(builder_, level_ + 1);
     return true;
   }
 
@@ -533,15 +508,15 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // annotation* "endpoints" (operation_list_block | empty_block)
-  static boolean endpoints_object(PsiBuilder builder_, int level_) {
+  // annotation* "endpoints" <<block_meta operation_list?>>
+  public static boolean endpoints_object(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "endpoints_object")) return false;
     boolean result_, pinned_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, ENDPOINTS_OBJECT, "<endpoints object>");
     result_ = endpoints_object_0(builder_, level_ + 1);
     result_ = result_ && consumeToken(builder_, "endpoints");
     pinned_ = result_; // pin = 2
-    result_ = result_ && endpoints_object_2(builder_, level_ + 1);
+    result_ = result_ && block_meta(builder_, level_ + 1, XidlParser::endpoints_object_2_0);
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
     return result_ || pinned_;
   }
@@ -557,21 +532,19 @@ public class XidlParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // operation_list_block | empty_block
-  private static boolean endpoints_object_2(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "endpoints_object_2")) return false;
-    boolean result_;
-    result_ = operation_list_block(builder_, level_ + 1);
-    if (!result_) result_ = empty_block(builder_, level_ + 1);
-    return result_;
+  // operation_list?
+  private static boolean endpoints_object_2_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "endpoints_object_2_0")) return false;
+    operation_list(builder_, level_ + 1);
+    return true;
   }
 
   /* ********************************************************** */
   // annotation* ("func" | "xapi") func_name "(" func_params? ")" func_return?
-  static boolean func_declaration(PsiBuilder builder_, int level_) {
+  public static boolean func_declaration(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "func_declaration")) return false;
     boolean result_, pinned_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, FUNC_DECLARATION, "<func declaration>");
     result_ = func_declaration_0(builder_, level_ + 1);
     result_ = result_ && func_declaration_1(builder_, level_ + 1);
     pinned_ = result_; // pin = 2
@@ -619,32 +592,32 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // IDENTIFIER
+  // text
   public static boolean func_name(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "func_name")) return false;
-    if (!nextTokenIs(builder_, IDENTIFIER)) return false;
+    if (!nextTokenIs(builder_, "<func name>", IDENTIFIER, STRING_LITERAL)) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = consumeToken(builder_, IDENTIFIER);
-    exit_section_(builder_, marker_, FUNC_NAME, result_);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, FUNC_NAME, "<func name>");
+    result_ = text(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
 
   /* ********************************************************** */
-  // IDENTIFIER ("," IDENTIFIER)* data_type
+  // text ("," text)* data_type
   static boolean func_param_group(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "func_param_group")) return false;
-    if (!nextTokenIs(builder_, IDENTIFIER)) return false;
+    if (!nextTokenIs(builder_, "", IDENTIFIER, STRING_LITERAL)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = consumeToken(builder_, IDENTIFIER);
+    result_ = text(builder_, level_ + 1);
     result_ = result_ && func_param_group_1(builder_, level_ + 1);
     result_ = result_ && data_type(builder_, level_ + 1);
     exit_section_(builder_, marker_, null, result_);
     return result_;
   }
 
-  // ("," IDENTIFIER)*
+  // ("," text)*
   private static boolean func_param_group_1(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "func_param_group_1")) return false;
     while (true) {
@@ -655,32 +628,85 @@ public class XidlParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // "," IDENTIFIER
+  // "," text
   private static boolean func_param_group_1_0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "func_param_group_1_0")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = consumeTokens(builder_, 0, COMMA, IDENTIFIER);
+    result_ = consumeToken(builder_, COMMA);
+    result_ = result_ && text(builder_, level_ + 1);
     exit_section_(builder_, marker_, null, result_);
     return result_;
   }
 
   /* ********************************************************** */
-  // <<comma_separated_list func_param_group>>
+  // func_param_group ("," func_param_group)*
   static boolean func_params(PsiBuilder builder_, int level_) {
-    return comma_separated_list(builder_, level_ + 1, XidlParser::func_param_group);
+    if (!recursion_guard_(builder_, level_, "func_params")) return false;
+    if (!nextTokenIs(builder_, "", IDENTIFIER, STRING_LITERAL)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = func_param_group(builder_, level_ + 1);
+    result_ = result_ && func_params_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // ("," func_param_group)*
+  private static boolean func_params_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "func_params_1")) return false;
+    while (true) {
+      int pos_ = current_position_(builder_);
+      if (!func_params_1_0(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "func_params_1", pos_)) break;
+    }
+    return true;
+  }
+
+  // "," func_param_group
+  private static boolean func_params_1_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "func_params_1_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, COMMA);
+    result_ = result_ && func_param_group(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
   }
 
   /* ********************************************************** */
-  // "(" <<comma_separated_list data_type>> ")"
+  // "(" data_type ("," data_type)* ")"
   static boolean func_return(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "func_return")) return false;
     if (!nextTokenIs(builder_, LPAREN)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, LPAREN);
-    result_ = result_ && comma_separated_list(builder_, level_ + 1, XidlParser::data_type);
+    result_ = result_ && data_type(builder_, level_ + 1);
+    result_ = result_ && func_return_2(builder_, level_ + 1);
     result_ = result_ && consumeToken(builder_, RPAREN);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // ("," data_type)*
+  private static boolean func_return_2(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "func_return_2")) return false;
+    while (true) {
+      int pos_ = current_position_(builder_);
+      if (!func_return_2_0(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "func_return_2", pos_)) break;
+    }
+    return true;
+  }
+
+  // "," data_type
+  private static boolean func_return_2_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "func_return_2_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, COMMA);
+    result_ = result_ && data_type(builder_, level_ + 1);
     exit_section_(builder_, marker_, null, result_);
     return result_;
   }
@@ -689,11 +715,12 @@ public class XidlParser implements PsiParser, LightPsiParser {
   // "~" <<block_meta key_type_list>>
   public static boolean http_cookie(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "http_cookie")) return false;
+    if (!nextTokenIs(builder_, TILDE)) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_, HTTP_COOKIE, "<http cookie>");
-    result_ = consumeToken(builder_, "~");
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, TILDE);
     result_ = result_ && block_meta(builder_, level_ + 1, XidlParser::key_type_list);
-    exit_section_(builder_, level_, marker_, result_, false, null);
+    exit_section_(builder_, marker_, HTTP_COOKIE, result_);
     return result_;
   }
 
@@ -701,11 +728,12 @@ public class XidlParser implements PsiParser, LightPsiParser {
   // "!" <<block_meta key_type_list>>
   public static boolean http_header(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "http_header")) return false;
+    if (!nextTokenIs(builder_, EXCLAMATION)) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_, HTTP_HEADER, "<http header>");
-    result_ = consumeToken(builder_, "!");
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, EXCLAMATION);
     result_ = result_ && block_meta(builder_, level_ + 1, XidlParser::key_type_list);
-    exit_section_(builder_, level_, marker_, result_, false, null);
+    exit_section_(builder_, marker_, HTTP_HEADER, result_);
     return result_;
   }
 
@@ -780,7 +808,11 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // "." STRING_LITERAL? (data_type | <<block_meta key_type_list>>)
+  // "." (
+  //     (STRING_LITERAL (data_type | inline_body_block))
+  //   | data_type
+  //   | inline_body_block
+  // )
   public static boolean http_request_body(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "http_request_body")) return false;
     if (!nextTokenIs(builder_, DOT)) return false;
@@ -788,26 +820,41 @@ public class XidlParser implements PsiParser, LightPsiParser {
     Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, DOT);
     result_ = result_ && http_request_body_1(builder_, level_ + 1);
-    result_ = result_ && http_request_body_2(builder_, level_ + 1);
     exit_section_(builder_, marker_, HTTP_REQUEST_BODY, result_);
     return result_;
   }
 
-  // STRING_LITERAL?
+  // (STRING_LITERAL (data_type | inline_body_block))
+  //   | data_type
+  //   | inline_body_block
   private static boolean http_request_body_1(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "http_request_body_1")) return false;
-    consumeToken(builder_, STRING_LITERAL);
-    return true;
-  }
-
-  // data_type | <<block_meta key_type_list>>
-  private static boolean http_request_body_2(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "http_request_body_2")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = data_type(builder_, level_ + 1);
-    if (!result_) result_ = block_meta(builder_, level_ + 1, XidlParser::key_type_list);
+    result_ = http_request_body_1_0(builder_, level_ + 1);
+    if (!result_) result_ = data_type(builder_, level_ + 1);
+    if (!result_) result_ = inline_body_block(builder_, level_ + 1);
     exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // STRING_LITERAL (data_type | inline_body_block)
+  private static boolean http_request_body_1_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "http_request_body_1_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, STRING_LITERAL);
+    result_ = result_ && http_request_body_1_0_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // data_type | inline_body_block
+  private static boolean http_request_body_1_0_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "http_request_body_1_0_1")) return false;
+    boolean result_;
+    result_ = data_type(builder_, level_ + 1);
+    if (!result_) result_ = inline_body_block(builder_, level_ + 1);
     return result_;
   }
 
@@ -824,89 +871,136 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // http_response_header? http_status_and_response_body http_response_header?
+  // (http_response_header http_status_and_response_body?)
+  //                 | (http_status_and_response_body http_response_header?)
   public static boolean http_response(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "http_response")) return false;
+    if (!nextTokenIs(builder_, "<http response>", EXCLAMATION, INTEGER_LITERAL)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, HTTP_RESPONSE, "<http response>");
     result_ = http_response_0(builder_, level_ + 1);
-    result_ = result_ && http_status_and_response_body(builder_, level_ + 1);
-    result_ = result_ && http_response_2(builder_, level_ + 1);
+    if (!result_) result_ = http_response_1(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
 
-  // http_response_header?
+  // http_response_header http_status_and_response_body?
   private static boolean http_response_0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "http_response_0")) return false;
-    http_response_header(builder_, level_ + 1);
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = http_response_header(builder_, level_ + 1);
+    result_ = result_ && http_response_0_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // http_status_and_response_body?
+  private static boolean http_response_0_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "http_response_0_1")) return false;
+    http_status_and_response_body(builder_, level_ + 1);
     return true;
   }
 
+  // http_status_and_response_body http_response_header?
+  private static boolean http_response_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "http_response_1")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = http_status_and_response_body(builder_, level_ + 1);
+    result_ = result_ && http_response_1_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
   // http_response_header?
-  private static boolean http_response_2(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "http_response_2")) return false;
+  private static boolean http_response_1_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "http_response_1_1")) return false;
     http_response_header(builder_, level_ + 1);
     return true;
   }
 
   /* ********************************************************** */
   // "!" http_header
-  static boolean http_response_header(PsiBuilder builder_, int level_) {
+  public static boolean http_response_header(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "http_response_header")) return false;
+    if (!nextTokenIs(builder_, EXCLAMATION)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = consumeToken(builder_, "!");
+    result_ = consumeToken(builder_, EXCLAMATION);
     result_ = result_ && http_header(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
+    exit_section_(builder_, marker_, HTTP_RESPONSE_HEADER, result_);
     return result_;
   }
 
   /* ********************************************************** */
-  // INTEGER_LITERAL STRING_LITERAL? (data_type | <<block_meta key_type_list>>)?
-  static boolean http_status_and_response_body(PsiBuilder builder_, int level_) {
+  // INTEGER_LITERAL (
+  //     (STRING_LITERAL (data_type | inline_body_block))
+  //   | data_type
+  //   | inline_body_block
+  // )?
+  public static boolean http_status_and_response_body(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "http_status_and_response_body")) return false;
     if (!nextTokenIs(builder_, INTEGER_LITERAL)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, INTEGER_LITERAL);
     result_ = result_ && http_status_and_response_body_1(builder_, level_ + 1);
-    result_ = result_ && http_status_and_response_body_2(builder_, level_ + 1);
+    exit_section_(builder_, marker_, HTTP_STATUS_AND_RESPONSE_BODY, result_);
+    return result_;
+  }
+
+  // (
+  //     (STRING_LITERAL (data_type | inline_body_block))
+  //   | data_type
+  //   | inline_body_block
+  // )?
+  private static boolean http_status_and_response_body_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "http_status_and_response_body_1")) return false;
+    http_status_and_response_body_1_0(builder_, level_ + 1);
+    return true;
+  }
+
+  // (STRING_LITERAL (data_type | inline_body_block))
+  //   | data_type
+  //   | inline_body_block
+  private static boolean http_status_and_response_body_1_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "http_status_and_response_body_1_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = http_status_and_response_body_1_0_0(builder_, level_ + 1);
+    if (!result_) result_ = data_type(builder_, level_ + 1);
+    if (!result_) result_ = inline_body_block(builder_, level_ + 1);
     exit_section_(builder_, marker_, null, result_);
     return result_;
   }
 
-  // STRING_LITERAL?
-  private static boolean http_status_and_response_body_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "http_status_and_response_body_1")) return false;
-    consumeToken(builder_, STRING_LITERAL);
-    return true;
-  }
-
-  // (data_type | <<block_meta key_type_list>>)?
-  private static boolean http_status_and_response_body_2(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "http_status_and_response_body_2")) return false;
-    http_status_and_response_body_2_0(builder_, level_ + 1);
-    return true;
-  }
-
-  // data_type | <<block_meta key_type_list>>
-  private static boolean http_status_and_response_body_2_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "http_status_and_response_body_2_0")) return false;
+  // STRING_LITERAL (data_type | inline_body_block)
+  private static boolean http_status_and_response_body_1_0_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "http_status_and_response_body_1_0_0")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = data_type(builder_, level_ + 1);
-    if (!result_) result_ = block_meta(builder_, level_ + 1, XidlParser::key_type_list);
+    result_ = consumeToken(builder_, STRING_LITERAL);
+    result_ = result_ && http_status_and_response_body_1_0_0_1(builder_, level_ + 1);
     exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // data_type | inline_body_block
+  private static boolean http_status_and_response_body_1_0_0_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "http_status_and_response_body_1_0_0_1")) return false;
+    boolean result_;
+    result_ = data_type(builder_, level_ + 1);
+    if (!result_) result_ = inline_body_block(builder_, level_ + 1);
     return result_;
   }
 
   /* ********************************************************** */
   // annotation* "include" <<block_meta include_path_list?>>
-  static boolean include_object(PsiBuilder builder_, int level_) {
+  public static boolean include_object(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "include_object")) return false;
     boolean result_, pinned_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, INCLUDE_OBJECT, "<include object>");
     result_ = include_object_0(builder_, level_ + 1);
     result_ = result_ && consumeToken(builder_, "include");
     pinned_ = result_; // pin = 2
@@ -952,19 +1046,83 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // annotation* text "?"? ":" data_type ("=" literal)?
-  static boolean key_type(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "key_type")) return false;
+  // <<block_meta schema_body_content?>>
+  static boolean inline_body_block(PsiBuilder builder_, int level_) {
+    return block_meta(builder_, level_ + 1, XidlParser::inline_body_block_0_0);
+  }
+
+  // schema_body_content?
+  private static boolean inline_body_block_0_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "inline_body_block_0_0")) return false;
+    schema_body_content(builder_, level_ + 1);
+    return true;
+  }
+
+  /* ********************************************************** */
+  // STRING_LITERAL
+  public static boolean interceptor_item(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "interceptor_item")) return false;
+    if (!nextTokenIs(builder_, STRING_LITERAL)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, STRING_LITERAL);
+    exit_section_(builder_, marker_, INTERCEPTOR_ITEM, result_);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // <<comma_separated_list interceptor_item>>
+  static boolean interceptor_item_list(PsiBuilder builder_, int level_) {
+    return comma_separated_list(builder_, level_ + 1, XidlParser::interceptor_item);
+  }
+
+  /* ********************************************************** */
+  // annotation* "interceptors" <<block_meta interceptor_item_list?>>
+  public static boolean interceptors_object(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "interceptors_object")) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, INTERCEPTORS_OBJECT, "<interceptors object>");
+    result_ = interceptors_object_0(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, "interceptors");
+    pinned_ = result_; // pin = 2
+    result_ = result_ && block_meta(builder_, level_ + 1, XidlParser::interceptors_object_2_0);
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  // annotation*
+  private static boolean interceptors_object_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "interceptors_object_0")) return false;
+    while (true) {
+      int pos_ = current_position_(builder_);
+      if (!annotation(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "interceptors_object_0", pos_)) break;
+    }
+    return true;
+  }
+
+  // interceptor_item_list?
+  private static boolean interceptors_object_2_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "interceptors_object_2_0")) return false;
+    interceptor_item_list(builder_, level_ + 1);
+    return true;
+  }
+
+  /* ********************************************************** */
+  // annotation* text "?"? ":" data_type ("=" literal)?
+  public static boolean key_type(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "key_type")) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, KEY_TYPE, "<key type>");
     result_ = key_type_0(builder_, level_ + 1);
     result_ = result_ && text(builder_, level_ + 1);
     result_ = result_ && key_type_2(builder_, level_ + 1);
     result_ = result_ && consumeToken(builder_, COLON);
-    result_ = result_ && data_type(builder_, level_ + 1);
-    result_ = result_ && key_type_5(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
+    pinned_ = result_; // pin = 4
+    result_ = result_ && report_error_(builder_, data_type(builder_, level_ + 1));
+    result_ = pinned_ && key_type_5(builder_, level_ + 1) && result_;
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
   }
 
   // annotation*
@@ -1010,20 +1168,14 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<block_meta key_type_list>>
-  static boolean key_type_list_block(PsiBuilder builder_, int level_) {
-    return block_meta(builder_, level_ + 1, XidlParser::key_type_list);
-  }
-
-  /* ********************************************************** */
   // annotation* ((text "=" literal) | STRING_LITERAL | INTEGER_LITERAL)
-  static boolean key_value(PsiBuilder builder_, int level_) {
+  public static boolean key_value(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "key_value")) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, KEY_VALUE, "<key value>");
     result_ = key_value_0(builder_, level_ + 1);
     result_ = result_ && key_value_1(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
+    exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
 
@@ -1069,25 +1221,22 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<block_meta key_value_list>>
-  static boolean key_value_list_block(PsiBuilder builder_, int level_) {
-    return block_meta(builder_, level_ + 1, XidlParser::key_value_list);
-  }
-
-  /* ********************************************************** */
-  // "cmd" | "def" | "tag" | text_empty_object_key | "func" | "xapi" | "schema" | "endpoints" | "mdepends" | "include"
+  // "cmd" | "def" | "tag" | "middleware" | "version" | text_empty_object_key | "func" | "xapi" | "schema" | "endpoints" | "mdepends" | "interceptors" | "include"
   static boolean known_object_key(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "known_object_key")) return false;
     boolean result_;
     result_ = consumeToken(builder_, "cmd");
     if (!result_) result_ = consumeToken(builder_, "def");
     if (!result_) result_ = consumeToken(builder_, "tag");
+    if (!result_) result_ = consumeToken(builder_, "middleware");
+    if (!result_) result_ = consumeToken(builder_, "version");
     if (!result_) result_ = text_empty_object_key(builder_, level_ + 1);
     if (!result_) result_ = consumeToken(builder_, "func");
     if (!result_) result_ = consumeToken(builder_, "xapi");
     if (!result_) result_ = consumeToken(builder_, "schema");
     if (!result_) result_ = consumeToken(builder_, "endpoints");
     if (!result_) result_ = consumeToken(builder_, "mdepends");
+    if (!result_) result_ = consumeToken(builder_, "interceptors");
     if (!result_) result_ = consumeToken(builder_, "include");
     return result_;
   }
@@ -1105,11 +1254,45 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // MAP ("<" data_type "," data_type ">")?
+  public static boolean map_type(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "map_type")) return false;
+    if (!nextTokenIs(builder_, MAP)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, MAP);
+    result_ = result_ && map_type_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, MAP_TYPE, result_);
+    return result_;
+  }
+
+  // ("<" data_type "," data_type ">")?
+  private static boolean map_type_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "map_type_1")) return false;
+    map_type_1_0(builder_, level_ + 1);
+    return true;
+  }
+
+  // "<" data_type "," data_type ">"
+  private static boolean map_type_1_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "map_type_1_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, LANGLE);
+    result_ = result_ && data_type(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, COMMA);
+    result_ = result_ && data_type(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, RANGLE);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  /* ********************************************************** */
   // annotation* "mdepends" <<block_meta string_list?>>
-  static boolean mdepends_object(PsiBuilder builder_, int level_) {
+  public static boolean mdepends_object(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "mdepends_object")) return false;
     boolean result_, pinned_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, MDEPENDS_OBJECT, "<mdepends object>");
     result_ = mdepends_object_0(builder_, level_ + 1);
     result_ = result_ && consumeToken(builder_, "mdepends");
     pinned_ = result_; // pin = 2
@@ -1137,32 +1320,79 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<block_meta (key_value_list | key_type_list | string_list | operation_list | common_object)*>>
-  static boolean mixed_block(PsiBuilder builder_, int level_) {
-    return block_meta(builder_, level_ + 1, XidlParser::mixed_block_0_0);
+  // text
+  public static boolean middleware_name(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "middleware_name")) return false;
+    if (!nextTokenIs(builder_, "<middleware name>", IDENTIFIER, STRING_LITERAL)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, MIDDLEWARE_NAME, "<middleware name>");
+    result_ = text(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
   }
 
-  // (key_value_list | key_type_list | string_list | operation_list | common_object)*
-  private static boolean mixed_block_0_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "mixed_block_0_0")) return false;
+  /* ********************************************************** */
+  // annotation* "middleware" middleware_name empty_block?
+  public static boolean middleware_object(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "middleware_object")) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, MIDDLEWARE_OBJECT, "<middleware object>");
+    result_ = middleware_object_0(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, "middleware");
+    pinned_ = result_; // pin = 2
+    result_ = result_ && report_error_(builder_, middleware_name(builder_, level_ + 1));
+    result_ = pinned_ && middleware_object_3(builder_, level_ + 1) && result_;
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  // annotation*
+  private static boolean middleware_object_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "middleware_object_0")) return false;
     while (true) {
       int pos_ = current_position_(builder_);
-      if (!mixed_block_0_0_0(builder_, level_ + 1)) break;
-      if (!empty_element_parsed_guard_(builder_, "mixed_block_0_0", pos_)) break;
+      if (!annotation(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "middleware_object_0", pos_)) break;
     }
     return true;
   }
 
-  // key_value_list | key_type_list | string_list | operation_list | common_object
-  private static boolean mixed_block_0_0_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "mixed_block_0_0_0")) return false;
+  // empty_block?
+  private static boolean middleware_object_3(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "middleware_object_3")) return false;
+    empty_block(builder_, level_ + 1);
+    return true;
+  }
+
+  /* ********************************************************** */
+  // (cmd_object | key_type | key_value | operation | common_object) ","?
+  static boolean mixed_body_item(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "mixed_body_item")) return false;
     boolean result_;
-    result_ = key_value_list(builder_, level_ + 1);
-    if (!result_) result_ = key_type_list(builder_, level_ + 1);
-    if (!result_) result_ = string_list(builder_, level_ + 1);
-    if (!result_) result_ = operation_list(builder_, level_ + 1);
+    Marker marker_ = enter_section_(builder_);
+    result_ = mixed_body_item_0(builder_, level_ + 1);
+    result_ = result_ && mixed_body_item_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // cmd_object | key_type | key_value | operation | common_object
+  private static boolean mixed_body_item_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "mixed_body_item_0")) return false;
+    boolean result_;
+    result_ = cmd_object(builder_, level_ + 1);
+    if (!result_) result_ = key_type(builder_, level_ + 1);
+    if (!result_) result_ = key_value(builder_, level_ + 1);
+    if (!result_) result_ = operation(builder_, level_ + 1);
     if (!result_) result_ = common_object(builder_, level_ + 1);
     return result_;
+  }
+
+  // ","?
+  private static boolean mixed_body_item_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "mixed_body_item_1")) return false;
+    consumeToken(builder_, COMMA);
+    return true;
   }
 
   /* ********************************************************** */
@@ -1224,9 +1454,27 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<block_meta operation_list>>
-  static boolean operation_list_block(PsiBuilder builder_, int level_) {
-    return block_meta(builder_, level_ + 1, XidlParser::operation_list);
+  // "*" data_type0
+  public static boolean pointer_type(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "pointer_type")) return false;
+    if (!nextTokenIs(builder_, MULTIPLY)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, MULTIPLY);
+    result_ = result_ && data_type0(builder_, level_ + 1);
+    exit_section_(builder_, marker_, POINTER_TYPE, result_);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // INTEGER_LITERAL | FLOAT_LITERAL
+  static boolean range_bound(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "range_bound")) return false;
+    if (!nextTokenIs(builder_, "", FLOAT_LITERAL, INTEGER_LITERAL)) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, INTEGER_LITERAL);
+    if (!result_) result_ = consumeToken(builder_, FLOAT_LITERAL);
+    return result_;
   }
 
   /* ********************************************************** */
@@ -1297,6 +1545,70 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // SIMPLE_TYPE <<range_scope range_bound>>?
+  public static boolean scalar_type(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "scalar_type")) return false;
+    if (!nextTokenIs(builder_, SIMPLE_TYPE)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, SIMPLE_TYPE);
+    result_ = result_ && scalar_type_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, SCALAR_TYPE, result_);
+    return result_;
+  }
+
+  // <<range_scope range_bound>>?
+  private static boolean scalar_type_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "scalar_type_1")) return false;
+    range_scope(builder_, level_ + 1, XidlParser::range_bound);
+    return true;
+  }
+
+  /* ********************************************************** */
+  // (schema_item ","?)+
+  static boolean schema_body_content(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "schema_body_content")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = schema_body_content_0(builder_, level_ + 1);
+    while (result_) {
+      int pos_ = current_position_(builder_);
+      if (!schema_body_content_0(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "schema_body_content", pos_)) break;
+    }
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // schema_item ","?
+  private static boolean schema_body_content_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "schema_body_content_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = schema_item(builder_, level_ + 1);
+    result_ = result_ && schema_body_content_0_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // ","?
+  private static boolean schema_body_content_0_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "schema_body_content_0_1")) return false;
+    consumeToken(builder_, COMMA);
+    return true;
+  }
+
+  /* ********************************************************** */
+  // key_type | key_value
+  static boolean schema_item(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "schema_item")) return false;
+    boolean result_;
+    result_ = key_type(builder_, level_ + 1);
+    if (!result_) result_ = key_value(builder_, level_ + 1);
+    return result_;
+  }
+
+  /* ********************************************************** */
   // text
   public static boolean schema_name(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "schema_name")) return false;
@@ -1309,7 +1621,7 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // annotation* "schema" schema_name (key_value_list_block | key_type_list_block | empty_block)?
+  // annotation* "schema" schema_name <<block_meta schema_body_content?>>?
   public static boolean schema_object(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "schema_object")) return false;
     boolean result_, pinned_;
@@ -1334,21 +1646,18 @@ public class XidlParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // (key_value_list_block | key_type_list_block | empty_block)?
+  // <<block_meta schema_body_content?>>?
   private static boolean schema_object_3(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "schema_object_3")) return false;
-    schema_object_3_0(builder_, level_ + 1);
+    block_meta(builder_, level_ + 1, XidlParser::schema_object_3_0_0);
     return true;
   }
 
-  // key_value_list_block | key_type_list_block | empty_block
-  private static boolean schema_object_3_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "schema_object_3_0")) return false;
-    boolean result_;
-    result_ = key_value_list_block(builder_, level_ + 1);
-    if (!result_) result_ = key_type_list_block(builder_, level_ + 1);
-    if (!result_) result_ = empty_block(builder_, level_ + 1);
-    return result_;
+  // schema_body_content?
+  private static boolean schema_object_3_0_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "schema_object_3_0_0")) return false;
+    schema_body_content(builder_, level_ + 1);
+    return true;
   }
 
   /* ********************************************************** */
@@ -1365,27 +1674,33 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // <<block_meta string_list>>
-  static boolean string_List_block(PsiBuilder builder_, int level_) {
-    return block_meta(builder_, level_ + 1, XidlParser::string_list);
-  }
-
-  /* ********************************************************** */
   // <<comma_separated_list STRING_LITERAL>>
   static boolean string_list(PsiBuilder builder_, int level_) {
     return comma_separated_list(builder_, level_ + 1, STRING_LITERAL_parser_);
   }
 
   /* ********************************************************** */
-  // annotation* "tag" text <<block_meta string_list?>>?
-  static boolean tag_object(PsiBuilder builder_, int level_) {
+  // text
+  public static boolean tag_name(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "tag_name")) return false;
+    if (!nextTokenIs(builder_, "<tag name>", IDENTIFIER, STRING_LITERAL)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, TAG_NAME, "<tag name>");
+    result_ = text(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // annotation* "tag" tag_name <<block_meta tag_ref_list?>>?
+  public static boolean tag_object(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "tag_object")) return false;
     boolean result_, pinned_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, TAG_OBJECT, "<tag object>");
     result_ = tag_object_0(builder_, level_ + 1);
     result_ = result_ && consumeToken(builder_, "tag");
     pinned_ = result_; // pin = 2
-    result_ = result_ && report_error_(builder_, text(builder_, level_ + 1));
+    result_ = result_ && report_error_(builder_, tag_name(builder_, level_ + 1));
     result_ = pinned_ && tag_object_3(builder_, level_ + 1) && result_;
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
     return result_ || pinned_;
@@ -1402,18 +1717,36 @@ public class XidlParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // <<block_meta string_list?>>?
+  // <<block_meta tag_ref_list?>>?
   private static boolean tag_object_3(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "tag_object_3")) return false;
     block_meta(builder_, level_ + 1, XidlParser::tag_object_3_0_0);
     return true;
   }
 
-  // string_list?
+  // tag_ref_list?
   private static boolean tag_object_3_0_0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "tag_object_3_0_0")) return false;
-    string_list(builder_, level_ + 1);
+    tag_ref_list(builder_, level_ + 1);
     return true;
+  }
+
+  /* ********************************************************** */
+  // STRING_LITERAL
+  public static boolean tag_ref(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "tag_ref")) return false;
+    if (!nextTokenIs(builder_, STRING_LITERAL)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, STRING_LITERAL);
+    exit_section_(builder_, marker_, TAG_REF, result_);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // <<comma_separated_list tag_ref>>
+  static boolean tag_ref_list(PsiBuilder builder_, int level_) {
+    return comma_separated_list(builder_, level_ + 1, XidlParser::tag_ref);
   }
 
   /* ********************************************************** */
@@ -1460,17 +1793,16 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // "app" | "url" | "version" | "module" | "middleware" | "mcode" | "mname"
+  // "app" | "url" | "module" | "mcode" | "mname" | "mbasepath"
   static boolean text_empty_object_key(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "text_empty_object_key")) return false;
     boolean result_;
     result_ = consumeToken(builder_, "app");
     if (!result_) result_ = consumeToken(builder_, "url");
-    if (!result_) result_ = consumeToken(builder_, "version");
     if (!result_) result_ = consumeToken(builder_, "module");
-    if (!result_) result_ = consumeToken(builder_, "middleware");
     if (!result_) result_ = consumeToken(builder_, "mcode");
     if (!result_) result_ = consumeToken(builder_, "mname");
+    if (!result_) result_ = consumeToken(builder_, "mbasepath");
     return result_;
   }
 
@@ -1523,15 +1855,49 @@ public class XidlParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // IDENTIFIER
+  // IDENTIFIER | STRING_LITERAL
   public static boolean type_reference(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "type_reference")) return false;
-    if (!nextTokenIs(builder_, IDENTIFIER)) return false;
+    if (!nextTokenIs(builder_, "<type reference>", IDENTIFIER, STRING_LITERAL)) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_);
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, TYPE_REFERENCE, "<type reference>");
     result_ = consumeToken(builder_, IDENTIFIER);
-    exit_section_(builder_, marker_, TYPE_REFERENCE, result_);
+    if (!result_) result_ = consumeToken(builder_, STRING_LITERAL);
+    exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
+  }
+
+  /* ********************************************************** */
+  // annotation* "version" text empty_block?
+  public static boolean version_object(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "version_object")) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, VERSION_OBJECT, "<version object>");
+    result_ = version_object_0(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, "version");
+    pinned_ = result_; // pin = 2
+    result_ = result_ && report_error_(builder_, text(builder_, level_ + 1));
+    result_ = pinned_ && version_object_3(builder_, level_ + 1) && result_;
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  // annotation*
+  private static boolean version_object_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "version_object_0")) return false;
+    while (true) {
+      int pos_ = current_position_(builder_);
+      if (!annotation(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "version_object_0", pos_)) break;
+    }
+    return true;
+  }
+
+  // empty_block?
+  private static boolean version_object_3(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "version_object_3")) return false;
+    empty_block(builder_, level_ + 1);
+    return true;
   }
 
   /* ********************************************************** */

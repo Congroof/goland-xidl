@@ -6,65 +6,79 @@ import com.intellij.lang.findUsages.FindUsagesProvider
 import com.intellij.psi.PsiElement
 import com.intellij.psi.tree.TokenSet
 import com.wps.cloud.xidl.language.lexer.XidlLexerAdapter
-import com.wps.cloud.xidl.language.psi.*
+import com.wps.cloud.xidl.language.psi.XidlCmdName
+import com.wps.cloud.xidl.language.psi.XidlFuncName
+import com.wps.cloud.xidl.language.psi.XidlMiddlewareName
+import com.wps.cloud.xidl.language.psi.XidlNamedElement
+import com.wps.cloud.xidl.language.psi.XidlSchemaName
+import com.wps.cloud.xidl.language.psi.XidlTagName
+import com.wps.cloud.xidl.language.psi.XidlTokenSets
+import com.wps.cloud.xidl.language.psi.XidlTypeReference
+import com.wps.cloud.xidl.language.psi.XidlTypes
+import com.wps.cloud.xidl.language.psi.impl.XidlPsiImplUtil
 import org.jetbrains.annotations.NotNull
 import org.jetbrains.annotations.Nullable
 
 class XidlFindUsageProvider : FindUsagesProvider {
-    
+
     @Nullable
     override fun getWordsScanner(): WordsScanner {
         return DefaultWordsScanner(
             XidlLexerAdapter(),
-            TokenSet.create(XidlTypes.IDENTIFIER, XidlTypes.STRING_LITERAL),
+            TokenSet.create(XidlTypes.IDENTIFIER),
             XidlTokenSets.COMMENTS,
-            XidlTokenSets.LITERALS
+            XidlTokenSets.LITERALS,
         )
     }
-    
+
     override fun canFindUsagesFor(@NotNull psiElement: PsiElement): Boolean {
-        // 支持查找命名元素和类型引用的使用
         return psiElement is XidlNamedElement || psiElement is XidlTypeReference
     }
-    
+
     @Nullable
-    override fun getHelpId(@NotNull psiElement: PsiElement): String? {
-        return null
-    }
-    
+    override fun getHelpId(@NotNull psiElement: PsiElement): String? = null
+
     @NotNull
-    override fun getType(@NotNull element: PsiElement): String {
-        return when (element) {
-            is XidlSchemaName -> "schema"
-            is XidlTypeReference -> "type reference"
-            else -> ""
-        }
+    override fun getType(@NotNull element: PsiElement): String = when (element) {
+        is XidlSchemaName -> "schema"
+        is XidlMiddlewareName -> "middleware"
+        is XidlTagName -> "tag"
+        is XidlFuncName -> "func"
+        is XidlCmdName -> "cmd"
+        is XidlTypeReference -> "type reference"
+        else -> ""
     }
-    
+
     @NotNull
-    override fun getDescriptiveName(@NotNull element: PsiElement): String {
-        return when (element) {
-            is XidlSchemaName -> element.name ?: ""
-            is XidlTypeReference -> element.identifier.text
-            is XidlNamedElement -> element.name ?: "未命名元素"
-            else -> ""
-        }
+    override fun getDescriptiveName(@NotNull element: PsiElement): String = when (element) {
+        is XidlNamedElement -> element.name ?: ""
+        is XidlTypeReference -> XidlPsiImplUtil.unquote(element.text)
+        else -> ""
     }
-    
+
     @NotNull
-    override fun getNodeText(@NotNull element: PsiElement, useFullName: Boolean): String {
-        return when (element) {
-            is XidlSchemaName -> {
-                if (useFullName) {
-                    "schema ${element.name}"
-                } else {
-                    element.name ?: ""
-                }
-            }
-            is XidlTypeReference -> {
-                element.identifier.text
-            }
-            else -> element.text ?: ""
+    override fun getNodeText(@NotNull element: PsiElement, useFullName: Boolean): String = when (element) {
+        is XidlSchemaName -> {
+            val name = element.name ?: ""
+            if (useFullName) "schema $name" else name
         }
+        is XidlMiddlewareName -> {
+            val name = element.name ?: ""
+            if (useFullName) "middleware $name" else name
+        }
+        is XidlTagName -> {
+            val name = element.name ?: ""
+            if (useFullName) "tag $name" else name
+        }
+        is XidlFuncName -> {
+            val name = element.name ?: ""
+            if (useFullName) "func $name" else name
+        }
+        is XidlCmdName -> {
+            val name = element.name ?: ""
+            if (useFullName) "cmd $name" else name
+        }
+        is XidlTypeReference -> XidlPsiImplUtil.unquote(element.text)
+        else -> element.text ?: ""
     }
 }

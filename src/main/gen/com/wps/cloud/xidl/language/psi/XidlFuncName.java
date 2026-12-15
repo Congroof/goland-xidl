@@ -5,9 +5,12 @@ import java.util.List;
 import org.jetbrains.annotations.*;
 import com.intellij.psi.PsiElement;
 
-public interface XidlFuncName extends PsiElement {
+public interface XidlFuncName extends XidlNamedElement {
 
-  @NotNull
+  @Nullable
   PsiElement getIdentifier();
+
+  @Nullable
+  PsiElement getStringLiteral();
 
 }
